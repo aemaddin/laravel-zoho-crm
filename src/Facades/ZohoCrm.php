@@ -5,6 +5,27 @@ namespace Asciisd\LaravelZohoCrm\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
+ * Simplified Zoho CRM API - Create Records
+ * @method static array Lead(array $data) Create a new lead
+ * @method static array Account(array $data) Create a new account
+ * @method static array Contact(array $data) Create a new contact
+ * @method static array Deal(array $data) Create a new deal
+ * @method static array Task(array $data) Create a new task
+ * @method static array Event(array $data) Create a new event
+ * @method static array Call(array $data) Create a new call
+ * @method static array Custom(string $moduleName, array $data) Create a record in custom module
+ * 
+ * Simplified Zoho CRM API - Query Records
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Leads() Query leads
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Accounts() Query accounts
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Contacts() Query contacts
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Deals() Query deals
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Tasks() Query tasks
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Events() Query events
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Calls() Query calls
+ * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Module(string $moduleName) Query custom module
+ * 
+ * Advanced Zoho CRM API (Original SDK Methods)
  * @method static \com\zoho\crm\api\record\RecordOperations records()
  * @method static \com\zoho\crm\api\modules\ModulesOperations modules()
  * @method static \com\zoho\crm\api\users\UsersOperations users()

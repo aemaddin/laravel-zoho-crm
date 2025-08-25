@@ -453,4 +453,44 @@ class ZohoCrmService
 
         return new FileStore($tokenPath);
     }
+
+    /**
+     * Handle dynamic method calls for simplified API
+     */
+    public function __call($method, $parameters)
+    {
+        // Check if it's a create method (Lead, Account, Contact, etc.)
+        $createMethods = ['Lead', 'Account', 'Contact', 'Deal', 'Task', 'Event', 'Call'];
+        if (in_array($method, $createMethods)) {
+            $moduleName = $method . 's'; // Convert Lead to Leads, Account to Accounts, etc.
+            return ZohoCrmWrapper::createRecord($moduleName, $parameters[0] ?? []);
+        }
+
+        // Check if it's the Custom method
+        if ($method === 'Custom') {
+            return ZohoCrmWrapper::createRecord($parameters[0] ?? '', $parameters[1] ?? []);
+        }
+
+        // Check if it's a query method (Leads, Accounts, Contacts, etc.)
+        $queryMethods = ['Leads', 'Accounts', 'Contacts', 'Deals', 'Tasks', 'Events', 'Calls'];
+        if (in_array($method, $queryMethods)) {
+            return new ZohoCrmQueryBuilder($method);
+        }
+
+        // Check if it's the Module method
+        if ($method === 'Module') {
+            return new ZohoCrmQueryBuilder($parameters[0] ?? '');
+        }
+
+        throw new \BadMethodCallException("Method {$method} does not exist.");
+    }
+
+    /**
+     * Handle static method calls for simplified API
+     */
+    public static function __callStatic($method, $parameters)
+    {
+        $instance = app(static::class);
+        return $instance->__call($method, $parameters);
+    }
 }
