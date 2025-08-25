@@ -3,6 +3,7 @@
 namespace Asciisd\LaravelZohoCrm;
 
 use com\zoho\crm\api\record\GetRecordsParam;
+use com\zoho\crm\api\record\SearchRecordsParam;
 use com\zoho\crm\api\HeaderMap;
 use com\zoho\crm\api\ParameterMap;
 use Illuminate\Support\Collection;
@@ -162,6 +163,11 @@ class ZohoCrmQueryBuilder
 
             $paramInstance = new ParameterMap;
             $headerInstance = new HeaderMap;
+
+            // If we have where conditions, use searchRecords instead of getRecords
+            if (!empty($this->conditions)) {
+                return $this->executeSearchQuery($service, $paramInstance, $headerInstance);
+            }
 
             // Set pagination
             if ($this->perPage) {
@@ -360,5 +366,109 @@ class ZohoCrmQueryBuilder
         }
 
         return $formatted;
+    }
+
+    /**
+     * Execute search query with where conditions
+     */
+    private function executeSearchQuery($service, $paramInstance, $headerInstance): Collection
+    {
+        // Build search criteria from conditions
+        $criteria = $this->buildSearchCriteria();
+        $paramInstance->add(SearchRecordsParam::criteria(), $criteria);
+
+        // Set fields for search
+        if (!empty($this->fields)) {
+            $paramInstance->add(SearchRecordsParam::fields(), implode(',', $this->fields));
+        }
+
+        // Set pagination for search
+        if ($this->perPage) {
+            $paramInstance->add(SearchRecordsParam::perPage(), $this->perPage);
+        }
+
+        if ($this->page) {
+            $paramInstance->add(SearchRecordsParam::page(), $this->page);
+        }
+
+        // Make the search API call
+        $response = $service->records($this->module)->searchRecords($paramInstance, $headerInstance);
+
+        if ($response->isExpected()) {
+            $responseWrapper = $response->getObject();
+            
+            if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
+                $records = $responseWrapper->getData();
+                
+                if (!empty($records)) {
+                    $formattedRecords = [];
+                    foreach ($records as $record) {
+                        $formattedRecords[] = $this->formatRecord($record);
+                    }
+                    return collect($formattedRecords);
+                }
+            }
+        }
+
+        return collect([]);
+    }
+
+    /**
+     * Build search criteria string from conditions
+     */
+    private function buildSearchCriteria(): string
+    {
+        $criteriaArray = [];
+        
+        foreach ($this->conditions as $condition) {
+            $field = $condition['field'];
+            $operator = $condition['operator'];
+            $value = $condition['value'];
+            
+            // Convert operator to Zoho format
+            switch ($operator) {
+                case '=':
+                case 'equals':
+                    $criteriaArray[] = "({$field}:equals:{$value})";
+                    break;
+                case '!=':
+                case 'not_equal':
+                    $criteriaArray[] = "({$field}:not_equal:{$value})";
+                    break;
+                case 'like':
+                case 'contains':
+                    $criteriaArray[] = "({$field}:contains:{$value})";
+                    break;
+                case 'starts_with':
+                    $criteriaArray[] = "({$field}:starts_with:{$value})";
+                    break;
+                case 'ends_with':
+                    $criteriaArray[] = "({$field}:ends_with:{$value})";
+                    break;
+                case '>':
+                case 'greater_than':
+                    $criteriaArray[] = "({$field}:greater_than:{$value})";
+                    break;
+                case '<':
+                case 'less_than':
+                    $criteriaArray[] = "({$field}:less_than:{$value})";
+                    break;
+                case '>=':
+                case 'greater_equal':
+                    $criteriaArray[] = "({$field}:greater_equal:{$value})";
+                    break;
+                case '<=':
+                case 'less_equal':
+                    $criteriaArray[] = "({$field}:less_equal:{$value})";
+                    break;
+                default:
+                    // Default to equals
+                    $criteriaArray[] = "({$field}:equals:{$value})";
+                    break;
+            }
+        }
+        
+        // Join multiple conditions with AND
+        return implode('and', $criteriaArray);
     }
 }
