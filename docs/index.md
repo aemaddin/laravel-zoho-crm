@@ -4,30 +4,54 @@ Welcome to the comprehensive documentation for the Laravel Zoho CRM package. Thi
 
 ## 🚀 Quick Start
 
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+### New Laravel-like Model API (Recommended)
 
-// Create a lead
-$result = ZohoCrm::Lead([
+```php
+use Asciisd\LaravelZohoCrm\Models\Lead;
+use Asciisd\LaravelZohoCrm\Models\Contact;
+use Asciisd\LaravelZohoCrm\Models\Account;
+
+// Create a lead - clear and safe
+$result = Lead::create([
     'Last_Name' => 'Smith',
     'Email' => 'john.smith@example.com',
     'Company' => 'Acme Corp'
 ]);
 
+// Instance-based approach (very Laravel-like)
+$lead = new Lead();
+$lead->Last_Name = 'Smith';
+$lead->Email = 'john.smith@example.com';
+$lead->save();
+
 // Retrieve leads
-$leads = ZohoCrm::Leads()->all();
+$leads = Lead::all();
 
-// Find specific lead
-$lead = ZohoCrm::Leads()->find('4226666000002658001');
+// Find specific lead (returns ZohoCrmRecord object)
+$lead = Lead::find('4226666000002658001');
 
-// Update lead
+// Update lead using record object
 $lead->update(['Lead_Status' => 'Qualified']);
 
 // Query with conditions
-$qualifiedLeads = ZohoCrm::Leads()
-    ->where('Lead_Status', '=', 'Qualified')
+$qualifiedLeads = Lead::where('Lead_Status', '=', 'Qualified')
     ->orderBy('Created_Time', 'desc')
     ->get();
+
+// Use convenience methods
+$techLeads = Lead::byIndustry('Technology')->get();
+$highValueLeads = Lead::highValue(1000000)->get();
+```
+
+### Legacy Facade API (Still Supported)
+
+```php
+use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+
+// Legacy methods (still work but not recommended)
+$result = ZohoCrm::Lead($data);
+$leads = ZohoCrm::Leads()->all();
+$lead = ZohoCrm::Leads()->find('4226666000002658001');
 ```
 
 ## 📚 Documentation Sections
@@ -74,19 +98,23 @@ OAuth setup, token generation, and authentication management.
 ### 📊 Core Functionality
 
 #### [3. CRUD Operations](03-crud-operations.md)
-Complete guide to Create, Read, Update, and Delete operations using the simplified API.
+Complete guide to Create, Read, Update, and Delete operations using both the new Model API and legacy facade API.
 
 **What you'll learn:**
-- Creating records in all modules
+- New Laravel-like Model API (recommended)
+- Legacy facade API (still supported)
+- Creating records with both approaches
 - Reading and retrieving data
 - Updating existing records
 - Deleting records
 - Response formats and error handling
 
 **Key topics:**
+- Model classes vs facade methods
+- Instance-based vs static approaches
 - Lead, Contact, Account, Deal operations
 - Custom module support
-- Batch operations
+- Model-specific convenience methods
 - Response format consistency
 - Error handling patterns
 
@@ -169,13 +197,35 @@ Performance optimization, caching, error handling, and direct SDK access.
 
 ---
 
+#### [9. Model API Guide](09-model-api.md)
+Comprehensive guide to the new Laravel-like Model API with dedicated model classes.
+
+**What you'll learn:**
+- Why use the Model API over the legacy facade
+- All available model classes and their features
+- Instance-based vs static approaches
+- Model-specific convenience methods
+- Advanced model features (lead conversion, deal progression, etc.)
+- Migration from legacy API
+
+**Key topics:**
+- Lead, Contact, Account, Deal, Task, Event, Call models
+- CustomModule for dynamic modules
+- Record objects and their methods
+- Convenience methods and relationships
+- Complete workflow examples
+- Best practices and testing
+
+---
+
 ## 🎯 Feature Overview
 
-### ✨ Simplified API
-- **Laravel-like syntax** for familiar development experience
-- **Fluent query builder** with method chaining
-- **Consistent response formats** across all operations
-- **Automatic error handling** with meaningful messages
+### ✨ Laravel-like Model API
+- **Dedicated model classes** like `Lead::create()`, `Contact::find()` for clear intent
+- **Instance-based approach** with `$lead = new Lead(); $lead->save()` 
+- **Eloquent-like syntax** for familiar Laravel development experience
+- **Built-in convenience methods** like `Lead::qualified()`, `Deal::won()`
+- **Safe and intuitive** - harder to accidentally call wrong methods
 
 ### 🔍 Query Capabilities
 - **Field selection** for optimized API calls
@@ -227,33 +277,52 @@ src/
 
 ## 🎨 Usage Patterns
 
-### Basic CRUD Operations
+### New Model API (Recommended)
 ```php
-// Create
-$lead = ZohoCrm::Lead($data);
+use Asciisd\LaravelZohoCrm\Models\Lead;
+use Asciisd\LaravelZohoCrm\Models\CustomModule;
+
+// Create - Static methods
+$result = Lead::create($data);
+
+// Create - Instance approach
+$lead = new Lead($data);
+$lead->save();
 
 // Read
-$leads = ZohoCrm::Leads()->all();
-$lead = ZohoCrm::Leads()->find($id);
+$leads = Lead::all();
+$lead = Lead::find($id);
+$qualifiedLeads = Lead::qualified()->get();
 
-// Update
+// Update - Using record object
+$lead = Lead::find($id);
 $lead->update($data);
-ZohoCrm::updateRecord('Leads', $id, $data);
+// or
+$lead->Lead_Status = 'Qualified';
+$lead->save();
 
-// Delete
+// Delete - Using record object
+$lead = Lead::find($id);
 $lead->delete();
-ZohoCrm::deleteRecord('Leads', $id);
+
+// Custom modules
+$result = CustomModule::createIn('Projects', $data);
+$projects = CustomModule::allFrom('Projects');
 ```
 
 ### Advanced Querying
 ```php
-$results = ZohoCrm::Leads()
-    ->select(['First_Name', 'Last_Name', 'Email'])
+$results = Lead::select(['First_Name', 'Last_Name', 'Email'])
     ->where('Lead_Status', '=', 'Qualified')
     ->where('Industry', '=', 'Technology')
     ->orderBy('Created_Time', 'desc')
     ->limit(50)
     ->get();
+
+// Using convenience methods
+$techLeads = Lead::byIndustry('Technology')->get();
+$highValueDeals = Deal::aboveAmount(50000)->get();
+$overdueTasks = Task::overdue()->get();
 ```
 
 ### Testing with Fakes
@@ -264,12 +333,27 @@ ZohoCrm::fake();
 // Generate test data
 ZohoCrm::generateFakeRecords('Leads', 10);
 
-// Test your application
-$leads = ZohoCrm::Leads()->all();
+// Test your application with Model API
+$leads = Lead::all();
 expect($leads)->toHaveCount(10);
+
+// Test creation
+$result = Lead::create(['Last_Name' => 'Test']);
+expect($result['success'])->toBeTrue();
 
 // Assert operations
 expect(ZohoCrm::assertRecordCreated('Leads'))->toBeTrue();
+```
+
+### Legacy Facade API (Still Supported)
+```php
+use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+
+// Legacy methods (still work)
+$result = ZohoCrm::Lead($data);
+$leads = ZohoCrm::Leads()->all();
+$lead = ZohoCrm::Leads()->find($id);
+$lead->update($data);
 ```
 
 ## 🔧 Configuration
@@ -309,6 +393,7 @@ ZOHO_CRM_TOKEN_STORAGE=file     # file, database
 ### Documentation Navigation
 - **New to the package?** Start with [Installation](01-installation.md)
 - **Need authentication?** Check [Authentication Guide](02-authentication.md)
+- **Want to use the new API?** Read [Model API Guide](09-model-api.md) 
 - **Want to create records?** See [CRUD Operations](03-crud-operations.md)
 - **Building complex queries?** Read [Query Builder](04-query-builder.md)
 - **Working with individual records?** Learn [Record Objects](05-record-objects.md)

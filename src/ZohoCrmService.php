@@ -538,7 +538,11 @@ class ZohoCrmService
             return new ZohoCrmQueryBuilder($parameters[0] ?? '');
         }
 
-        // Check if it's updateRecord or deleteRecord
+        // Check if it's updateRecord, deleteRecord, or createRecord
+        if ($method === 'createRecord') {
+            return ZohoCrmWrapper::createRecord($parameters[0] ?? '', $parameters[1] ?? []);
+        }
+
         if ($method === 'updateRecord') {
             return ZohoCrmWrapper::updateRecord($parameters[0] ?? '', $parameters[1] ?? '', $parameters[2] ?? []);
         }

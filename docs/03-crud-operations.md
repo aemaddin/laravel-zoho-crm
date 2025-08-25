@@ -1,31 +1,58 @@
 # CRUD Operations
 
-This guide covers all Create, Read, Update, and Delete operations using the Laravel Zoho CRM package's simplified API.
+This guide covers all Create, Read, Update, and Delete operations using the Laravel Zoho CRM package's new Laravel-like model API.
 
 ## Overview
 
-The package provides a simplified, Laravel-like API for interacting with Zoho CRM records. All operations return consistent response formats and handle errors gracefully.
+The package provides two APIs for interacting with Zoho CRM records:
+
+1. **New Laravel-like Model API** (Recommended) - Uses dedicated model classes like `Lead::create()`, `Contact::find()`, etc.
+2. **Legacy Facade API** - Uses `ZohoCrm::Lead()`, `ZohoCrm::Leads()->find()`, etc.
+
+This guide focuses on the **new model API** which is safer, more intuitive, and follows Laravel conventions.
 
 ## Create Operations
 
-### Basic Syntax
+### New Model API (Recommended)
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Lead;
+use Asciisd\LaravelZohoCrm\Models\Contact;
+use Asciisd\LaravelZohoCrm\Models\Account;
+use Asciisd\LaravelZohoCrm\Models\Deal;
+use Asciisd\LaravelZohoCrm\Models\CustomModule;
+
+// Static create methods - clear and safe
+$result = Lead::create($data);
+$result = Contact::create($data);
+$result = Account::create($data);
+$result = Deal::create($data);
+
+// Custom modules
+$result = CustomModule::createIn('Module_Name', $data);
+
+// Instance-based approach (very Laravel-like)
+$lead = new Lead($data);
+$result = $lead->save();
+
+// Or set properties individually
+$lead = new Lead();
+$lead->First_Name = 'John';
+$lead->Last_Name = 'Smith';
+$lead->Email = 'john@example.com';
+$result = $lead->save();
+```
+
+### Legacy Facade API
 
 ```php
 use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
 
-// Create a lead
+// Legacy methods (still supported but not recommended)
 $result = ZohoCrm::Lead($data);
-
-// Create a contact  
 $result = ZohoCrm::Contact($data);
-
-// Create an account
 $result = ZohoCrm::Account($data);
-
-// Create a deal
 $result = ZohoCrm::Deal($data);
-
-// Create in custom module
 $result = ZohoCrm::Custom('Module_Name', $data);
 ```
 
@@ -51,7 +78,11 @@ All create operations return an array with this structure:
 
 ### Lead Creation
 
+#### Using Model API (Recommended)
+
 ```php
+use Asciisd\LaravelZohoCrm\Models\Lead;
+
 $leadData = [
     'Last_Name' => 'Smith',
     'First_Name' => 'John',
@@ -67,11 +98,29 @@ $leadData = [
     'Description' => 'Potential client from website inquiry'
 ];
 
-$result = ZohoCrm::Lead($leadData);
+// Static create method
+$result = Lead::create($leadData);
 
 if ($result['success']) {
     $leadId = $result['id'];
     echo "Lead created with ID: {$leadId}";
+} else {
+    echo "Failed to create lead: " . $result['message'];
+}
+
+// Instance-based approach
+$lead = new Lead();
+$lead->Last_Name = 'Smith';
+$lead->First_Name = 'John';
+$lead->Email = 'john.smith@example.com';
+$lead->Company = 'Acme Corporation';
+$lead->Lead_Status = 'Not Contacted';
+
+$result = $lead->save();
+
+if ($result['success']) {
+    echo "Lead created with ID: " . $lead->getId();
+    echo "Lead exists: " . ($lead->exists() ? 'Yes' : 'No');
 } else {
     echo "Failed to create lead: " . $result['message'];
 }
@@ -190,22 +239,50 @@ $result = ZohoCrm::Custom('Custom_Module_API_Name', $customData);
 
 ## Read Operations
 
-### Basic Retrieval Methods
+### New Model API (Recommended)
 
 ```php
-// Get all records (with pagination)
-$leads = ZohoCrm::Leads()->all();
+use Asciisd\LaravelZohoCrm\Models\Lead;
+use Asciisd\LaravelZohoCrm\Models\Contact;
+use Asciisd\LaravelZohoCrm\Models\Account;
+
+// Get all records
+$leads = Lead::all();
+$contacts = Contact::all();
+$accounts = Account::all();
 
 // Get first record
-$firstLead = ZohoCrm::Leads()->first();
+$firstLead = Lead::first();
 
 // Get records with pagination
-$paginatedLeads = ZohoCrm::Leads()->paginate(10);
+$paginatedLeads = Lead::paginate(10);
 
-// Get specific record by ID
-$lead = ZohoCrm::Leads()->find('4226666000002658001');
+// Get specific record by ID (returns ZohoCrmRecord object)
+$lead = Lead::find('4226666000002658001');
 
 // Get records with conditions
+$filteredLeads = Lead::where('Email', '=', 'john@example.com')->get();
+
+// Using convenience methods
+$qualifiedLeads = Lead::qualified()->get();
+$techLeads = Lead::byIndustry('Technology')->get();
+$highValueLeads = Lead::highValue(1000000)->get();
+
+// Custom modules
+$projects = CustomModule::allFrom('Projects');
+$project = CustomModule::findIn('Projects', $id);
+```
+
+### Legacy Facade API
+
+```php
+use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+
+// Legacy methods (still supported)
+$leads = ZohoCrm::Leads()->all();
+$firstLead = ZohoCrm::Leads()->first();
+$paginatedLeads = ZohoCrm::Leads()->paginate(10);
+$lead = ZohoCrm::Leads()->find('4226666000002658001');
 $filteredLeads = ZohoCrm::Leads()->where('Email', '=', 'john@example.com')->get();
 ```
 
@@ -324,11 +401,49 @@ $qualifiedDeals = ZohoCrm::Deals()
 
 ## Update Operations
 
-### Using Wrapper Methods
+### New Model API (Recommended)
+
+#### Using Record Objects
 
 ```php
-// Update using module and record ID
-$updateResult = ZohoCrm::updateRecord('Leads', $recordId, $updateData);
+use Asciisd\LaravelZohoCrm\Models\Lead;
+
+// Find and update using record object (most convenient)
+$lead = Lead::find('4226666000002658001');
+
+if ($lead) {
+    $updateResult = $lead->update([
+        'Lead_Status' => 'Qualified',
+        'Rating' => 'Hot',
+        'Annual_Revenue' => 2500000
+    ]);
+    
+    if ($updateResult) {
+        echo "Lead updated successfully";
+        // The record object is automatically updated with new values
+        echo "New status: " . $lead->Lead_Status;
+    }
+}
+
+// Or update properties individually and save
+$lead = Lead::find('4226666000002658001');
+if ($lead) {
+    $lead->Lead_Status = 'Qualified';
+    $lead->Rating = 'Hot';
+    $lead->Annual_Revenue = 2500000;
+    
+    $result = $lead->save();
+    if ($result['success']) {
+        echo "Lead updated successfully";
+    }
+}
+```
+
+#### Using Static Methods
+
+```php
+// Update using static method
+$updateResult = Lead::update($recordId, $updateData);
 
 // Update response format
 [
@@ -337,6 +452,15 @@ $updateResult = ZohoCrm::updateRecord('Leads', $recordId, $updateData);
     'message' => 'Record updated successfully',
     'data' => [...] // Updated data
 ]
+```
+
+### Legacy Facade API
+
+```php
+use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+
+// Legacy method (still supported)
+$updateResult = ZohoCrm::updateRecord('Leads', $recordId, $updateData);
 ```
 
 ### Update Examples
@@ -414,11 +538,34 @@ if ($lead) {
 
 ## Delete Operations
 
-### Using Wrapper Methods
+### New Model API (Recommended)
+
+#### Using Record Objects
 
 ```php
-// Delete using module and record ID
-$deleteResult = ZohoCrm::deleteRecord('Leads', $recordId);
+use Asciisd\LaravelZohoCrm\Models\Lead;
+
+// Find and delete using record object (most convenient)
+$lead = Lead::find('4226666000002658001');
+
+if ($lead) {
+    $deleteResult = $lead->delete();
+    
+    if ($deleteResult) {
+        echo "Lead deleted successfully";
+        // Record object now shows as non-existent
+        echo "Exists: " . ($lead->exists() ? 'Yes' : 'No'); // Will show 'No'
+    } else {
+        echo "Delete failed";
+    }
+}
+```
+
+#### Using Static Methods
+
+```php
+// Delete using static method
+$deleteResult = Lead::delete($recordId);
 
 // Delete response format
 [
@@ -426,6 +573,15 @@ $deleteResult = ZohoCrm::deleteRecord('Leads', $recordId);
     'id' => '4226666000002658001',
     'message' => 'Record deleted successfully'
 ]
+```
+
+### Legacy Facade API
+
+```php
+use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+
+// Legacy method (still supported)
+$deleteResult = ZohoCrm::deleteRecord('Leads', $recordId);
 ```
 
 ### Delete Examples
@@ -475,19 +631,138 @@ if ($lead) {
 }
 ```
 
-## Complete CRUD Workflow Examples
+## Model-Specific Features
 
-### Lead Management Workflow
+### Lead Model Features
 
 ```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+use Asciisd\LaravelZohoCrm\Models\Lead;
+
+// Convenience query methods
+$qualifiedLeads = Lead::qualified()->get();
+$techLeads = Lead::byIndustry('Technology')->get();
+$webLeads = Lead::bySource('Web Form')->get();
+$highValueLeads = Lead::highValue(1000000)->get();
+
+// Lead conversion
+$lead = Lead::find($id);
+$result = $lead->convertToContact([
+    'Account_Name' => 'New Account Name'
+]);
+```
+
+### Contact Model Features
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Contact;
+
+// Convenience query methods
+$decisionMakers = Contact::decisionMakers()->get();
+$managers = Contact::byTitle('Manager')->get();
+$nyContacts = Contact::inCity('New York')->get();
+$salesContacts = Contact::byDepartment('Sales')->get();
+
+// Role management
+$contact = Contact::find($id);
+$contact->updateRole('decision_maker');
+```
+
+### Account Model Features
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Account;
+
+// Convenience query methods
+$customers = Account::customers()->get();
+$prospects = Account::prospects()->get();
+$partners = Account::partners()->get();
+$largeAccounts = Account::large(10000000)->get();
+$enterprises = Account::enterprise(500)->get();
+
+// Relationships
+$account = Account::find($id);
+$contacts = $account->contacts()->get();
+$deals = $account->deals()->get();
+```
+
+### Deal Model Features
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Deal;
+
+// Convenience query methods
+$openDeals = Deal::open()->get();
+$wonDeals = Deal::won()->get();
+$lostDeals = Deal::lost()->get();
+$qualificationDeals = Deal::qualification()->get();
+$proposalDeals = Deal::proposal()->get();
+
+// Deal progression
+$deal = Deal::find($id);
+$deal->advanceStage('Needs Analysis');
+$deal->markAsWon();
+$deal->markAsLost();
+
+// Calculations
+$weightedValue = $deal->getWeightedValue();
+```
+
+### Task Model Features
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Task;
+
+// Convenience query methods
+$overdueTasks = Task::overdue()->get();
+$todayTasks = Task::dueToday()->get();
+$weekTasks = Task::dueThisWeek()->get();
+$highPriorityTasks = Task::highPriority()->get();
+$pendingTasks = Task::pending()->get();
+
+// Status management
+$task = Task::find($id);
+$task->markAsCompleted();
+$task->markAsInProgress();
+```
+
+### Custom Module Features
+
+```php
+use Asciisd\LaravelZohoCrm\Models\CustomModule;
+
+// Static methods with explicit naming
+$result = CustomModule::createIn('Projects', $data);
+$projects = CustomModule::allFrom('Projects');
+$project = CustomModule::findIn('Projects', $id);
+$result = CustomModule::updateIn('Projects', $id, $data);
+$result = CustomModule::deleteFrom('Projects', $id);
+
+// Instance approach
+$project = new CustomModule('Projects', $data);
+$project->Status = 'Active';
+$project->save();
+
+// Using for() method
+$project = CustomModule::for('Projects');
+$project->Name = 'New Project';
+$project->save();
+```
+
+## Complete CRUD Workflow Examples
+
+### Lead Management Workflow (New Model API)
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Lead;
+use Asciisd\LaravelZohoCrm\Models\Contact;
+use Asciisd\LaravelZohoCrm\Models\Account;
 
 class LeadManager
 {
     public function createLead(array $data)
     {
-        // Create new lead
-        $result = ZohoCrm::Lead([
+        // Create new lead using Model API
+        $result = Lead::create([
             'Last_Name' => $data['last_name'],
             'First_Name' => $data['first_name'],
             'Email' => $data['email'],
@@ -512,8 +787,7 @@ class LeadManager
     
     public function getLeadDetails($leadId)
     {
-        $lead = ZohoCrm::Leads()
-            ->select(['First_Name', 'Last_Name', 'Email', 'Company', 'Phone', 'Lead_Status'])
+        $lead = Lead::select(['First_Name', 'Last_Name', 'Email', 'Company', 'Phone', 'Lead_Status'])
             ->find($leadId);
             
         return $lead ? $lead->toArray() : null;
@@ -521,7 +795,7 @@ class LeadManager
     
     public function updateLeadStatus($leadId, $status)
     {
-        $lead = ZohoCrm::Leads()->find($leadId);
+        $lead = Lead::find($leadId);
         
         if (!$lead) {
             return ['success' => false, 'message' => 'Lead not found'];
@@ -537,8 +811,23 @@ class LeadManager
     
     public function convertLeadToContact($leadId, $accountData = [])
     {
-        // Get lead details
-        $lead = ZohoCrm::Leads()->find($leadId);
+        // Get lead details using Model API
+        $lead = Lead::find($leadId);
+        
+        if (!$lead) {
+            return ['success' => false, 'message' => 'Lead not found'];
+        }
+        
+        // Use the built-in conversion method
+        $result = $lead->convertToContact($accountData);
+        
+        return $result;
+    }
+    
+    // Alternative manual conversion method
+    public function manualConvertLeadToContact($leadId, $accountData = [])
+    {
+        $lead = Lead::find($leadId);
         
         if (!$lead) {
             return ['success' => false, 'message' => 'Lead not found'];
@@ -547,7 +836,7 @@ class LeadManager
         // Create account if data provided
         $accountId = null;
         if (!empty($accountData)) {
-            $accountResult = ZohoCrm::Account($accountData);
+            $accountResult = Account::create($accountData);
             if ($accountResult['success']) {
                 $accountId = $accountResult['id'];
             }
@@ -566,7 +855,7 @@ class LeadManager
             $contactData['Account_Name'] = $accountId;
         }
         
-        $contactResult = ZohoCrm::Contact($contactData);
+        $contactResult = Contact::create($contactData);
         
         if ($contactResult['success']) {
             // Update lead status to converted
@@ -588,18 +877,27 @@ class LeadManager
     
     public function deleteLead($leadId)
     {
-        $result = ZohoCrm::deleteRecord('Leads', $leadId);
+        // Using Model API - can use static method or record object
+        $lead = Lead::find($leadId);
+        
+        if (!$lead) {
+            return [
+                'success' => false,
+                'message' => 'Lead not found'
+            ];
+        }
+        
+        $result = $lead->delete();
         
         return [
-            'success' => $result['success'],
-            'message' => $result['message']
+            'success' => $result,
+            'message' => $result ? 'Lead deleted successfully' : 'Delete failed'
         ];
     }
     
     public function getLeadsByStatus($status, $limit = 50)
     {
-        return ZohoCrm::Leads()
-            ->select(['First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time'])
+        return Lead::select(['First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time'])
             ->where('Lead_Status', '=', $status)
             ->orderBy('Created_Time', 'desc')
             ->limit($limit)

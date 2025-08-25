@@ -2,7 +2,232 @@
 
 This is a comprehensive reference for all methods and classes available in the Laravel Zoho CRM package.
 
-## ZohoCrm Facade
+## Model Classes (New Laravel-like API)
+
+The package now includes dedicated model classes for each Zoho CRM module, providing a more Laravel-like experience.
+
+### Lead Model
+
+#### `Lead::create(array $data): array`
+Create a new lead.
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Lead;
+
+$result = Lead::create([
+    'Last_Name' => 'Smith',
+    'Email' => 'john@example.com'
+]);
+```
+
+#### `Lead::find(string $id): ?ZohoCrmRecord`
+Find a lead by ID.
+
+```php
+$lead = Lead::find('4226666000002658001');
+```
+
+#### `Lead::all(): Collection`
+Get all leads.
+
+```php
+$leads = Lead::all();
+```
+
+#### Convenience Methods
+
+```php
+$qualifiedLeads = Lead::qualified()->get();
+$techLeads = Lead::byIndustry('Technology')->get();
+$webLeads = Lead::bySource('Web Form')->get();
+$highValueLeads = Lead::highValue(1000000)->get();
+```
+
+#### Lead Conversion
+
+```php
+$lead = Lead::find($id);
+$result = $lead->convertToContact($accountData);
+```
+
+### Contact Model
+
+#### `Contact::create(array $data): array`
+Create a new contact.
+
+#### Convenience Methods
+
+```php
+$decisionMakers = Contact::decisionMakers()->get();
+$managers = Contact::byTitle('Manager')->get();
+$nyContacts = Contact::inCity('New York')->get();
+$salesContacts = Contact::byDepartment('Sales')->get();
+```
+
+#### Role Management
+
+```php
+$contact = Contact::find($id);
+$contact->updateRole('decision_maker');
+```
+
+### Account Model
+
+#### `Account::create(array $data): array`
+Create a new account.
+
+#### Convenience Methods
+
+```php
+$customers = Account::customers()->get();
+$prospects = Account::prospects()->get();
+$partners = Account::partners()->get();
+$largeAccounts = Account::large(10000000)->get();
+$enterprises = Account::enterprise(500)->get();
+```
+
+#### Relationships
+
+```php
+$account = Account::find($id);
+$contacts = $account->contacts()->get();
+$deals = $account->deals()->get();
+```
+
+### Deal Model
+
+#### `Deal::create(array $data): array`
+Create a new deal.
+
+#### Convenience Methods
+
+```php
+$openDeals = Deal::open()->get();
+$wonDeals = Deal::won()->get();
+$lostDeals = Deal::lost()->get();
+$qualificationDeals = Deal::qualification()->get();
+$proposalDeals = Deal::proposal()->get();
+```
+
+#### Deal Management
+
+```php
+$deal = Deal::find($id);
+$deal->advanceStage('Needs Analysis');
+$deal->markAsWon();
+$deal->markAsLost();
+$weightedValue = $deal->getWeightedValue();
+```
+
+### Task Model
+
+#### `Task::create(array $data): array`
+Create a new task.
+
+#### Convenience Methods
+
+```php
+$overdueTasks = Task::overdue()->get();
+$todayTasks = Task::dueToday()->get();
+$weekTasks = Task::dueThisWeek()->get();
+$highPriorityTasks = Task::highPriority()->get();
+$pendingTasks = Task::pending()->get();
+```
+
+#### Status Management
+
+```php
+$task = Task::find($id);
+$task->markAsCompleted();
+$task->markAsInProgress();
+```
+
+### CustomModule Model
+
+#### `CustomModule::createIn(string $moduleName, array $data): array`
+Create a record in a custom module.
+
+```php
+$result = CustomModule::createIn('Projects', $data);
+```
+
+#### `CustomModule::allFrom(string $moduleName): Collection`
+Get all records from a custom module.
+
+```php
+$projects = CustomModule::allFrom('Projects');
+```
+
+#### Instance Approach
+
+```php
+$project = new CustomModule('Projects', $data);
+$project->Status = 'Active';
+$project->save();
+
+// Or using for() method
+$project = CustomModule::for('Projects');
+$project->Name = 'New Project';
+$project->save();
+```
+
+### Common Model Methods
+
+All model classes inherit these methods from `ZohoCrmModel`:
+
+#### `create(array $data): array`
+Create a new record.
+
+#### `find(string $id): ?ZohoCrmRecord`
+Find a record by ID.
+
+#### `all(): Collection`
+Get all records.
+
+#### `first(): ?array`
+Get the first record.
+
+#### `where(string $field, string $operator, mixed $value)`
+Add a where condition.
+
+#### `select(array $fields)`
+Select specific fields.
+
+#### `orderBy(string $field, string $direction = 'asc')`
+Order results.
+
+#### `limit(int $limit)`
+Limit results.
+
+#### `paginate(int $perPage = 10): array`
+Get paginated results.
+
+### Model Instance Methods
+
+When you have a model instance (from `new Model()` or `Model::find()`):
+
+#### `save(): array`
+Save the model to Zoho CRM.
+
+#### `update(array $data): bool`
+Update the model.
+
+#### `delete(): bool`
+Delete the model.
+
+#### `exists(): bool`
+Check if the model exists.
+
+#### `getId(): ?string`
+Get the model's ID.
+
+#### `toArray(): array`
+Convert to array.
+
+#### `toJson(int $options = 0): string`
+Convert to JSON.
+
+## ZohoCrm Facade (Legacy API)
 
 ### Authentication & Setup Methods
 

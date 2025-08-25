@@ -5,7 +5,7 @@ namespace Asciisd\LaravelZohoCrm\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
- * Simplified Zoho CRM API - Create Records
+ * Simplified Zoho CRM API - Create Records (Legacy - Use Model Classes Instead)
  * @method static array Lead(array $data) Create a new lead
  * @method static array Account(array $data) Create a new account
  * @method static array Contact(array $data) Create a new contact
@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Facade;
  * @method static array Event(array $data) Create a new event
  * @method static array Call(array $data) Create a new call
  * @method static array Custom(string $moduleName, array $data) Create a record in custom module
+ * @method static array createRecord(string $module, array $data) Create a record in any module
+ * @method static array updateRecord(string $module, string $id, array $data) Update a record
+ * @method static array deleteRecord(string $module, string $id) Delete a record
  * 
  * Simplified Zoho CRM API - Query Records
  * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Leads() Query leads
