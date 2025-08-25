@@ -1,0 +1,57 @@
+{
+    "name": "asciisd/laravel-zoho-crm",
+    "description": "Laravel package for Zoho CRM integration using the official Zoho CRM PHP SDK 8.0",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "zoho",
+        "crm",
+        "zoho-crm",
+        "api",
+        "integration"
+    ],
+    "authors": [
+        {
+            "name": "ASCII SD",
+            "email": "support@asciisd.com"
+        }
+    ],
+    "require": {
+        "php": "^8.1",
+        "illuminate/support": "^10.0|^11.0",
+        "illuminate/console": "^10.0|^11.0",
+        "illuminate/config": "^10.0|^11.0",
+        "zohocrm/php-sdk-8.0": "^2.1.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0",
+        "orchestra/testbench": "^8.0|^9.0",
+        "laravel/pint": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Asciisd\\LaravelZohoCrm\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Asciisd\\LaravelZohoCrm\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Asciisd\\LaravelZohoCrm\\ZohoCrmServiceProvider"
+            ],
+            "aliases": {
+                "ZohoCrm": "Asciisd\\LaravelZohoCrm\\Facades\\ZohoCrm"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "config": {
+        "sort-packages": true
+    }
+}
