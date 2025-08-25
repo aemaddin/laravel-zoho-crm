@@ -7,9 +7,19 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use com\zoho\crm\api\Initializer;
 use com\zoho\crm\api\dc\DataCenter;
-use com\zoho\crm\api\authenticator\OAuthBuilder;
-use com\zoho\crm\api\authenticator\store\FileStore;
-use com\zoho\crm\api\authenticator\store\DBBuilder;
+use com\zoho\crm\api\dc\USDataCenter;
+use com\zoho\crm\api\dc\EUDataCenter;
+use com\zoho\crm\api\dc\INDataCenter;
+use com\zoho\crm\api\dc\CNDataCenter;
+use com\zoho\crm\api\dc\AUDataCenter;
+use com\zoho\crm\api\dc\JPDataCenter;
+use com\zoho\crm\api\dc\CADataCenter;
+use com\zoho\api\authenticator\OAuthBuilder;
+use com\zoho\api\authenticator\store\DBBuilder;
+use com\zoho\api\authenticator\store\FileStore;
+use com\zoho\api\logger\Logger;
+use com\zoho\api\logger\Levels;
+use com\zoho\crm\api\SDKConfigBuilder;
 use com\zoho\crm\api\record\RecordOperations;
 use com\zoho\crm\api\modules\ModulesOperations;
 use com\zoho\crm\api\users\UsersOperations;
@@ -41,13 +51,52 @@ class ZohoCrmService
             return;
         }
 
+        // Check if SDK is already initialized globally
+        try {
+            $existingInitializer = Initializer::getInitializer();
+            if ($existingInitializer !== null) {
+                // Force re-initialization if environment is sandbox to ensure correct URL
+                $configEnvironment = $this->config['environment'] ?? 'production';
+                if ($configEnvironment !== 'sandbox') {
+                    $this->initialized = true;
+                    return;
+                }
+            }
+        } catch (Exception $e) {
+            // SDK not initialized yet, continue with initialization
+        }
+
         try {
             $environment = $this->getEnvironment();
-            $user = $this->createUser();
             $token = $this->createToken();
             $store = $this->createTokenStore();
+            
+            // Force sandbox environment if configured
+            $configEnvironment = $this->config['environment'] ?? 'production';
+            if ($configEnvironment === 'sandbox') {
+                $environment = $this->createSandboxEnvironment($this->config['domain'] ?? 'com');
+            }
 
-            Initializer::initialize($user, $environment, $token, $store);
+            // Create resource path
+            $resourcePath = storage_path('app/zoho-crm');
+            if (!file_exists($resourcePath)) {
+                mkdir($resourcePath, 0755, true);
+            }
+
+            // Create logger
+            $logPath = storage_path('logs/zoho-crm.log');
+            $logger = Logger::getInstance(Levels::INFO, $logPath);
+
+            // Create SDK config
+            $sdkConfig = (new SDKConfigBuilder())
+                ->autoRefreshFields(true)
+                ->pickListValidation(false)
+                ->sslVerification(true)
+                ->connectionTimeout(30)
+                ->timeout(30)
+                ->build();
+
+            Initializer::initialize($environment, $token, $store, $sdkConfig, $resourcePath, $logger);
             
             $this->initialized = true;
             
@@ -67,10 +116,10 @@ class ZohoCrmService
     /**
      * Get Records Operations instance
      */
-    public function records(): RecordOperations
+    public function records(?string $moduleApiName = null): RecordOperations
     {
         $this->ensureInitialized();
-        return new RecordOperations();
+        return new RecordOperations($moduleApiName);
     }
 
     /**
@@ -231,37 +280,54 @@ class ZohoCrmService
     /**
      * Create environment instance based on configuration
      */
-    protected function getEnvironment()
+    public function getEnvironment()
     {
         $domain = $this->config['domain'] ?? 'com';
         $environment = $this->config['environment'] ?? 'production';
 
-        // Map domain to DataCenter class
-        $dataCenter = match ($domain) {
-            'com' => DataCenter::PRODUCTION(),
-            'eu' => DataCenter::EUROPE(),
-            'in' => DataCenter::INDIA(),
-            'com.cn' => DataCenter::CHINA(),
-            'com.au' => DataCenter::AUSTRALIA(),
-            'jp' => DataCenter::JAPAN(),
-            'ca' => DataCenter::CANADA(),
-            default => DataCenter::PRODUCTION(),
-        };
-
-        // Adjust for sandbox/developer environments
+        // For sandbox environment, create custom DataCenter with sandbox URL
         if ($environment === 'sandbox') {
-            return $dataCenter->getSandboxEnvironment();
-        } elseif ($environment === 'developer') {
-            return $dataCenter->getDeveloperEnvironment();
+            // Create custom sandbox environment with explicit sandbox URL
+            return $this->createSandboxEnvironment($domain);
         }
 
-        return $dataCenter->getProductionEnvironment();
+        // Map domain to DataCenter class for non-sandbox environments
+        $dataCenter = match ($domain) {
+            'com' => $environment === 'developer' ? USDataCenter::DEVELOPER() : USDataCenter::PRODUCTION(),
+            'eu' => $environment === 'developer' ? EUDataCenter::DEVELOPER() : EUDataCenter::PRODUCTION(),
+            'in' => $environment === 'developer' ? INDataCenter::DEVELOPER() : INDataCenter::PRODUCTION(),
+            'com.cn' => $environment === 'developer' ? CNDataCenter::DEVELOPER() : CNDataCenter::PRODUCTION(),
+            'com.au' => $environment === 'developer' ? AUDataCenter::DEVELOPER() : AUDataCenter::PRODUCTION(),
+            'jp' => $environment === 'developer' ? JPDataCenter::DEVELOPER() : JPDataCenter::PRODUCTION(),
+            'ca' => $environment === 'developer' ? CADataCenter::DEVELOPER() : CADataCenter::PRODUCTION(),
+            default => $environment === 'developer' ? USDataCenter::DEVELOPER() : USDataCenter::PRODUCTION(),
+        };
+
+        return $dataCenter;
+    }
+
+    /**
+     * Create custom sandbox environment with explicit sandbox URL
+     */
+    private function createSandboxEnvironment($domain)
+    {
+        // For sandbox, we need to use a different approach
+        // Let's use the existing sandbox DataCenters but modify the approach
+        return match ($domain) {
+            'eu' => EUDataCenter::SANDBOX(),
+            'in' => INDataCenter::SANDBOX(),
+            'com.cn' => CNDataCenter::SANDBOX(),
+            'com.au' => AUDataCenter::SANDBOX(),
+            'jp' => JPDataCenter::SANDBOX(),
+            'ca' => CADataCenter::SANDBOX(),
+            default => EUDataCenter::SANDBOX(), // Try EU sandbox for US region
+        };
     }
 
     /**
      * Create user instance
      */
-    protected function createUser()
+    public function createUser()
     {
         return new \com\zoho\crm\api\UserSignature($this->config['oauth']['client_id']);
     }
@@ -271,17 +337,98 @@ class ZohoCrmService
      */
     protected function createToken()
     {
-        return (new OAuthBuilder())
+        $builder = (new OAuthBuilder())
             ->clientId($this->config['oauth']['client_id'])
             ->clientSecret($this->config['oauth']['client_secret'])
-            ->redirectURL($this->config['oauth']['redirect_uri'])
-            ->build();
+            ->redirectURL($this->config['oauth']['redirect_uri']);
+
+        // Try to load existing tokens from storage
+        $storageType = $this->config['token_storage']['type'] ?? 'file';
+        
+        if ($storageType === 'file') {
+            $tokenPath = $this->config['token_storage']['path'] ?? storage_path('app/zoho-crm-tokens');
+            if (file_exists($tokenPath)) {
+                // Load tokens manually from file
+                $tokenData = $this->loadTokensFromFile($tokenPath);
+                if ($tokenData && !empty($tokenData['access_token'])) {
+                    return $builder
+                        ->accessToken($tokenData['access_token'])
+                        ->refreshToken($tokenData['refresh_token'])
+                        ->build();
+                }
+            }
+        }
+
+        return $builder->build();
+    }
+
+    /**
+     * Load tokens from file storage
+     */
+    protected function loadTokensFromFile(string $filePath): ?array
+    {
+        try {
+            $content = file_get_contents($filePath);
+            $lines = explode("\n", $content);
+            
+            if (count($lines) < 2) {
+                return null;
+            }
+
+            $headers = str_getcsv($lines[0]);
+            
+            // Find the most recent token (last non-empty line)
+            $tokenData = null;
+            for ($i = count($lines) - 1; $i >= 1; $i--) {
+                $line = trim($lines[$i]);
+                if (!empty($line)) {
+                    $data = str_getcsv($line);
+                    if (count($headers) === count($data)) {
+                        $tokenData = array_combine($headers, $data);
+                        break;
+                    }
+                }
+            }
+            
+            if (!$tokenData) {
+                return null;
+            }
+            
+            // Check if token is expired
+            $expiryTime = $tokenData['expiry_time'] ?? 0;
+            if ($expiryTime && $expiryTime < (time() * 1000)) {
+                // Token expired, return null to trigger refresh
+                return null;
+            }
+
+            // Override API URL based on current environment setting
+            $environment = $this->config['environment'] ?? 'production';
+            $domain = $this->config['domain'] ?? 'com';
+            
+            if ($environment === 'sandbox') {
+                // Force sandbox URL based on domain
+                $sandboxUrl = match ($domain) {
+                    'eu' => 'https://sandbox.zohoapis.eu',
+                    'in' => 'https://sandbox.zohoapis.in',
+                    'com.cn' => 'https://sandbox.zohoapis.com.cn',
+                    'com.au' => 'https://sandbox.zohoapis.com.au',
+                    'jp' => 'https://sandbox.zohoapis.jp',
+                    'ca' => 'https://sandbox.zohoapis.ca',
+                    default => 'https://sandbox.zohoapis.com', // US and default
+                };
+                $tokenData['api_domain'] = $sandboxUrl;
+            }
+
+            return $tokenData;
+        } catch (Exception $e) {
+            return null;
+        }
     }
 
     /**
      * Create token store instance
      */
-    protected function createTokenStore()
+    public function createTokenStore()
     {
         $storageType = $this->config['token_storage']['type'] ?? 'file';
 

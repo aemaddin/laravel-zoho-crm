@@ -4,8 +4,10 @@ namespace Asciisd\LaravelZohoCrm\Console\Commands;
 
 use Illuminate\Console\Command;
 use Asciisd\LaravelZohoCrm\ZohoCrmService;
-use com\zoho\crm\api\authenticator\OAuthBuilder;
-use com\zoho\crm\api\authenticator\TokenType;
+use com\zoho\api\authenticator\OAuthBuilder;
+use com\zoho\api\logger\Logger;
+use com\zoho\api\logger\Levels;
+use com\zoho\crm\api\SDKConfigBuilder;
 
 class ZohoCrmTokenCommand extends Command
 {
@@ -108,9 +110,9 @@ class ZohoCrmTokenCommand extends Command
         }
 
         $config = config('zoho-crm');
-        $zohoCrm = app(ZohoCrmService::class);
 
         try {
+            // Create the OAuth token with grant token
             $token = (new OAuthBuilder())
                 ->clientId($config['oauth']['client_id'])
                 ->clientSecret($config['oauth']['client_secret'])
@@ -118,10 +120,35 @@ class ZohoCrmTokenCommand extends Command
                 ->grantToken($grantToken)
                 ->build();
 
-            // Initialize to trigger token generation
-            $zohoCrm->initialize();
+            // Create environment and user
+            $zohoCrm = app(ZohoCrmService::class);
+            $environment = $zohoCrm->getEnvironment();
+            $user = $zohoCrm->createUser();
+            $store = $zohoCrm->createTokenStore();
+
+            // Initialize SDK with the grant token
+            $resourcePath = storage_path('app/zoho-crm');
+            if (!file_exists($resourcePath)) {
+                mkdir($resourcePath, 0755, true);
+            }
+            
+            // Create a logger
+            $logPath = storage_path('logs/zoho-crm.log');
+            $logger = Logger::getInstance(Levels::INFO, $logPath);
+            
+            // Create SDK config
+            $sdkConfig = (new SDKConfigBuilder())
+                ->autoRefreshFields(true)
+                ->pickListValidation(false)
+                ->sslVerification(true)
+                ->connectionTimeout(30)
+                ->timeout(30)
+                ->build();
+            
+            \com\zoho\crm\api\Initializer::initialize($environment, $token, $store, $sdkConfig, $resourcePath, $logger);
 
             $this->info('Token generated and stored successfully!');
+            $this->info('You can now use the Zoho CRM API endpoints.');
             return 0;
         } catch (\Exception $e) {
             $this->error("Failed to generate token: {$e->getMessage()}");
