@@ -49,8 +49,9 @@ class ZohoCrmServiceTest extends TestCase
 
     public function test_cache_methods_exist()
     {
-        $this->assertTrue(method_exists(ZohoCrm::class, 'cached'));
-        $this->assertTrue(method_exists(ZohoCrm::class, 'clearCache'));
+        $service = ZohoCrm::getFacadeRoot();
+        $this->assertTrue(method_exists($service, 'cached'));
+        $this->assertTrue(method_exists($service, 'clearCache'));
     }
 
     public function test_operation_methods_exist()
@@ -61,8 +62,9 @@ class ZohoCrmServiceTest extends TestCase
             'tags', 'customViews',
         ];
 
+        $service = ZohoCrm::getFacadeRoot();
         foreach ($methods as $method) {
-            $this->assertTrue(method_exists(ZohoCrm::class, $method));
+            $this->assertTrue(method_exists($service, $method));
         }
     }
 }
