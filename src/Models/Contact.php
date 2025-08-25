@@ -70,21 +70,21 @@ class Contact extends ZohoCrmModel
             'decision_maker' => [
                 'Title' => 'Decision Maker',
                 'Contact_Role' => 'Decision Maker',
-                'Priority' => 'High'
+                'Priority' => 'High',
             ],
             'influencer' => [
                 'Title' => 'Influencer',
                 'Contact_Role' => 'Influencer',
-                'Priority' => 'Medium'
+                'Priority' => 'Medium',
             ],
             'user' => [
                 'Title' => 'End User',
                 'Contact_Role' => 'End User',
-                'Priority' => 'Low'
-            ]
+                'Priority' => 'Low',
+            ],
         ];
 
-        if (!isset($roleMapping[$role])) {
+        if (! isset($roleMapping[$role])) {
             return ['success' => false, 'message' => 'Invalid role'];
         }
 

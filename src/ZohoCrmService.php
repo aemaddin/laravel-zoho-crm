@@ -2,39 +2,40 @@
 
 namespace Asciisd\LaravelZohoCrm;
 
-use Exception;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
-use com\zoho\crm\api\Initializer;
-use com\zoho\crm\api\dc\DataCenter;
-use com\zoho\crm\api\dc\USDataCenter;
-use com\zoho\crm\api\dc\EUDataCenter;
-use com\zoho\crm\api\dc\INDataCenter;
-use com\zoho\crm\api\dc\CNDataCenter;
-use com\zoho\crm\api\dc\AUDataCenter;
-use com\zoho\crm\api\dc\JPDataCenter;
-use com\zoho\crm\api\dc\CADataCenter;
 use com\zoho\api\authenticator\OAuthBuilder;
 use com\zoho\api\authenticator\store\DBBuilder;
 use com\zoho\api\authenticator\store\FileStore;
-use com\zoho\api\logger\Logger;
 use com\zoho\api\logger\Levels;
-use com\zoho\crm\api\SDKConfigBuilder;
-use com\zoho\crm\api\record\RecordOperations;
-use com\zoho\crm\api\modules\ModulesOperations;
-use com\zoho\crm\api\users\UsersOperations;
-use com\zoho\crm\api\org\OrgOperations;
-use com\zoho\crm\api\fields\FieldsOperations;
-use com\zoho\crm\api\layouts\LayoutsOperations;
-use com\zoho\crm\api\relatedrecords\RelatedRecordsOperations;
+use com\zoho\api\logger\Logger;
 use com\zoho\crm\api\attachments\AttachmentsOperations;
-use com\zoho\crm\api\notes\NotesOperations;
-use com\zoho\crm\api\tags\TagsOperations;
 use com\zoho\crm\api\customviews\CustomViewsOperations;
+use com\zoho\crm\api\dc\AUDataCenter;
+use com\zoho\crm\api\dc\CADataCenter;
+use com\zoho\crm\api\dc\CNDataCenter;
+use com\zoho\crm\api\dc\DataCenter;
+use com\zoho\crm\api\dc\EUDataCenter;
+use com\zoho\crm\api\dc\INDataCenter;
+use com\zoho\crm\api\dc\JPDataCenter;
+use com\zoho\crm\api\dc\USDataCenter;
+use com\zoho\crm\api\fields\FieldsOperations;
+use com\zoho\crm\api\Initializer;
+use com\zoho\crm\api\layouts\LayoutsOperations;
+use com\zoho\crm\api\modules\ModulesOperations;
+use com\zoho\crm\api\notes\NotesOperations;
+use com\zoho\crm\api\org\OrgOperations;
+use com\zoho\crm\api\record\RecordOperations;
+use com\zoho\crm\api\relatedrecords\RelatedRecordsOperations;
+use com\zoho\crm\api\SDKConfigBuilder;
+use com\zoho\crm\api\tags\TagsOperations;
+use com\zoho\crm\api\users\UsersOperations;
+use Exception;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class ZohoCrmService
 {
     protected array $config;
+
     protected bool $initialized = false;
 
     public function __construct(array $config = [])
@@ -59,6 +60,7 @@ class ZohoCrmService
                 $configEnvironment = $this->config['environment'] ?? 'production';
                 if ($configEnvironment !== 'sandbox') {
                     $this->initialized = true;
+
                     return;
                 }
             }
@@ -70,7 +72,7 @@ class ZohoCrmService
             $environment = $this->getEnvironment();
             $token = $this->createToken();
             $store = $this->createTokenStore();
-            
+
             // Force sandbox environment if configured
             $configEnvironment = $this->config['environment'] ?? 'production';
             if ($configEnvironment === 'sandbox') {
@@ -79,7 +81,7 @@ class ZohoCrmService
 
             // Create resource path
             $resourcePath = storage_path('app/zoho-crm');
-            if (!file_exists($resourcePath)) {
+            if (! file_exists($resourcePath)) {
                 mkdir($resourcePath, 0755, true);
             }
 
@@ -88,7 +90,7 @@ class ZohoCrmService
             $logger = Logger::getInstance(Levels::INFO, $logPath);
 
             // Create SDK config
-            $sdkConfig = (new SDKConfigBuilder())
+            $sdkConfig = (new SDKConfigBuilder)
                 ->autoRefreshFields(true)
                 ->pickListValidation(false)
                 ->sslVerification(true)
@@ -97,9 +99,9 @@ class ZohoCrmService
                 ->build();
 
             Initializer::initialize($environment, $token, $store, $sdkConfig, $resourcePath, $logger);
-            
+
             $this->initialized = true;
-            
+
             if ($this->config['logging']['enabled'] ?? false) {
                 Log::channel($this->config['logging']['channel'] ?? 'single')
                     ->info('Zoho CRM SDK initialized successfully');
@@ -107,9 +109,9 @@ class ZohoCrmService
         } catch (Exception $e) {
             if ($this->config['logging']['enabled'] ?? false) {
                 Log::channel($this->config['logging']['channel'] ?? 'single')
-                    ->error('Failed to initialize Zoho CRM SDK: ' . $e->getMessage());
+                    ->error('Failed to initialize Zoho CRM SDK: '.$e->getMessage());
             }
-            throw new ZohoCrmException('Failed to initialize Zoho CRM SDK: ' . $e->getMessage(), 0, $e);
+            throw new ZohoCrmException('Failed to initialize Zoho CRM SDK: '.$e->getMessage(), 0, $e);
         }
     }
 
@@ -119,6 +121,7 @@ class ZohoCrmService
     public function records(?string $moduleApiName = null): RecordOperations
     {
         $this->ensureInitialized();
+
         return new RecordOperations($moduleApiName);
     }
 
@@ -128,7 +131,8 @@ class ZohoCrmService
     public function modules(): ModulesOperations
     {
         $this->ensureInitialized();
-        return new ModulesOperations();
+
+        return new ModulesOperations;
     }
 
     /**
@@ -137,7 +141,8 @@ class ZohoCrmService
     public function users(): UsersOperations
     {
         $this->ensureInitialized();
-        return new UsersOperations();
+
+        return new UsersOperations;
     }
 
     /**
@@ -146,7 +151,8 @@ class ZohoCrmService
     public function org(): OrgOperations
     {
         $this->ensureInitialized();
-        return new OrgOperations();
+
+        return new OrgOperations;
     }
 
     /**
@@ -155,7 +161,8 @@ class ZohoCrmService
     public function fields(): FieldsOperations
     {
         $this->ensureInitialized();
-        return new FieldsOperations();
+
+        return new FieldsOperations;
     }
 
     /**
@@ -164,7 +171,8 @@ class ZohoCrmService
     public function layouts(): LayoutsOperations
     {
         $this->ensureInitialized();
-        return new LayoutsOperations();
+
+        return new LayoutsOperations;
     }
 
     /**
@@ -173,7 +181,8 @@ class ZohoCrmService
     public function relatedRecords(): RelatedRecordsOperations
     {
         $this->ensureInitialized();
-        return new RelatedRecordsOperations();
+
+        return new RelatedRecordsOperations;
     }
 
     /**
@@ -182,7 +191,8 @@ class ZohoCrmService
     public function attachments(): AttachmentsOperations
     {
         $this->ensureInitialized();
-        return new AttachmentsOperations();
+
+        return new AttachmentsOperations;
     }
 
     /**
@@ -191,7 +201,8 @@ class ZohoCrmService
     public function notes(): NotesOperations
     {
         $this->ensureInitialized();
-        return new NotesOperations();
+
+        return new NotesOperations;
     }
 
     /**
@@ -200,7 +211,8 @@ class ZohoCrmService
     public function tags(): TagsOperations
     {
         $this->ensureInitialized();
-        return new TagsOperations();
+
+        return new TagsOperations;
     }
 
     /**
@@ -209,7 +221,8 @@ class ZohoCrmService
     public function customViews(): CustomViewsOperations
     {
         $this->ensureInitialized();
-        return new CustomViewsOperations();
+
+        return new CustomViewsOperations;
     }
 
     /**
@@ -217,11 +230,11 @@ class ZohoCrmService
      */
     public function cached(string $key, callable $callback, ?int $ttl = null)
     {
-        if (!($this->config['cache']['enabled'] ?? true)) {
+        if (! ($this->config['cache']['enabled'] ?? true)) {
             return $callback();
         }
 
-        $cacheKey = ($this->config['cache']['prefix'] ?? 'zoho_crm_') . $key;
+        $cacheKey = ($this->config['cache']['prefix'] ?? 'zoho_crm_').$key;
         $ttl = $ttl ?? ($this->config['cache']['ttl'] ?? 3600);
 
         return Cache::remember($cacheKey, $ttl, $callback);
@@ -233,7 +246,7 @@ class ZohoCrmService
     public function clearCache(?string $key = null): void
     {
         if ($key) {
-            $cacheKey = ($this->config['cache']['prefix'] ?? 'zoho_crm_') . $key;
+            $cacheKey = ($this->config['cache']['prefix'] ?? 'zoho_crm_').$key;
             Cache::forget($cacheKey);
         } else {
             // Clear all Zoho CRM cache (implementation depends on cache driver)
@@ -272,7 +285,7 @@ class ZohoCrmService
      */
     protected function ensureInitialized(): void
     {
-        if (!$this->initialized) {
+        if (! $this->initialized) {
             $this->initialize();
         }
     }
@@ -337,20 +350,20 @@ class ZohoCrmService
      */
     protected function createToken()
     {
-        $builder = (new OAuthBuilder())
+        $builder = (new OAuthBuilder)
             ->clientId($this->config['oauth']['client_id'])
             ->clientSecret($this->config['oauth']['client_secret'])
             ->redirectURL($this->config['oauth']['redirect_uri']);
 
         // Try to load existing tokens from storage
         $storageType = $this->config['token_storage']['type'] ?? 'file';
-        
+
         if ($storageType === 'file') {
             $tokenPath = $this->config['token_storage']['path'] ?? storage_path('app/zoho-crm-tokens');
             if (file_exists($tokenPath)) {
                 // Load tokens manually from file
                 $tokenData = $this->loadTokensFromFile($tokenPath);
-                if ($tokenData && !empty($tokenData['access_token'])) {
+                if ($tokenData && ! empty($tokenData['access_token'])) {
                     return $builder
                         ->accessToken($tokenData['access_token'])
                         ->refreshToken($tokenData['refresh_token'])
@@ -370,18 +383,18 @@ class ZohoCrmService
         try {
             $content = file_get_contents($filePath);
             $lines = explode("\n", $content);
-            
+
             if (count($lines) < 2) {
                 return null;
             }
 
             $headers = str_getcsv($lines[0]);
-            
+
             // Find the most recent token (last non-empty line)
             $tokenData = null;
             for ($i = count($lines) - 1; $i >= 1; $i--) {
                 $line = trim($lines[$i]);
-                if (!empty($line)) {
+                if (! empty($line)) {
                     $data = str_getcsv($line);
                     if (count($headers) === count($data)) {
                         $tokenData = array_combine($headers, $data);
@@ -389,11 +402,11 @@ class ZohoCrmService
                     }
                 }
             }
-            
-            if (!$tokenData) {
+
+            if (! $tokenData) {
                 return null;
             }
-            
+
             // Check if token is expired
             $expiryTime = $tokenData['expiry_time'] ?? 0;
             if ($expiryTime && $expiryTime < (time() * 1000)) {
@@ -404,7 +417,7 @@ class ZohoCrmService
             // Override API URL based on current environment setting
             $environment = $this->config['environment'] ?? 'production';
             $domain = $this->config['domain'] ?? 'com';
-            
+
             if ($environment === 'sandbox') {
                 // Force sandbox URL based on domain
                 $sandboxUrl = match ($domain) {
@@ -433,7 +446,7 @@ class ZohoCrmService
         $storageType = $this->config['token_storage']['type'] ?? 'file';
 
         if ($storageType === 'database') {
-            return (new DBBuilder())
+            return (new DBBuilder)
                 ->host(config('database.connections.mysql.host'))
                 ->databaseName(config('database.connections.mysql.database'))
                 ->userName(config('database.connections.mysql.username'))
@@ -445,9 +458,9 @@ class ZohoCrmService
 
         // Default to file storage
         $tokenPath = $this->config['token_storage']['path'] ?? storage_path('app/zoho-crm-tokens');
-        
+
         // Ensure directory exists
-        if (!file_exists(dirname($tokenPath))) {
+        if (! file_exists(dirname($tokenPath))) {
             mkdir(dirname($tokenPath), 0755, true);
         }
 
@@ -558,6 +571,7 @@ class ZohoCrmService
         }
 
         $instance = app(static::class);
+
         return $instance->__call($method, $parameters);
     }
 }

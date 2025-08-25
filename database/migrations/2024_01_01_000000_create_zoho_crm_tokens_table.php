@@ -19,7 +19,7 @@ return new class extends Migration
             $table->text('refresh_token');
             $table->timestamp('expires_in');
             $table->timestamps();
-            
+
             $table->index(['user_mail', 'client_id']);
         });
     }

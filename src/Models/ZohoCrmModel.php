@@ -240,12 +240,12 @@ abstract class ZohoCrmModel
      */
     protected function performUpdate(): array
     {
-        if (!$this->id) {
+        if (! $this->id) {
             throw new \RuntimeException('Cannot update model without ID');
         }
 
         $dirty = $this->getDirty();
-        
+
         if (empty($dirty)) {
             return ['success' => true, 'message' => 'No changes to save'];
         }
@@ -267,7 +267,7 @@ abstract class ZohoCrmModel
         $dirty = [];
 
         foreach ($this->attributes as $key => $value) {
-            if (!array_key_exists($key, $this->original) || $value !== $this->original[$key]) {
+            if (! array_key_exists($key, $this->original) || $value !== $this->original[$key]) {
                 $dirty[$key] = $value;
             }
         }
@@ -318,7 +318,7 @@ abstract class ZohoCrmModel
     public function toArray(): array
     {
         $array = $this->attributes;
-        
+
         if ($this->id) {
             $array['id'] = $this->id;
         }

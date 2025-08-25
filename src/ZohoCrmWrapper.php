@@ -2,22 +2,20 @@
 
 namespace Asciisd\LaravelZohoCrm;
 
-use com\zoho\crm\api\record\Record;
-use com\zoho\crm\api\record\BodyWrapper;
-use com\zoho\crm\api\record\GetRecordsParam;
-use com\zoho\crm\api\record\DeleteRecordsParam;
 use com\zoho\crm\api\HeaderMap;
-use com\zoho\crm\api\ParameterMap;
-use Illuminate\Support\Collection;
+use com\zoho\crm\api\record\BodyWrapper;
+use com\zoho\crm\api\record\Record;
 
 class ZohoCrmWrapper
 {
     protected ZohoCrmService $service;
+
     protected ?string $module = null;
+
     protected array $defaultModules = [
         'Leads', 'Accounts', 'Contacts', 'Deals', 'Tasks', 'Events', 'Calls',
         'Solutions', 'Products', 'Vendors', 'Quotes', 'Sales_Orders',
-        'Purchase_Orders', 'Invoices', 'Campaigns', 'Cases', 'Price_Books'
+        'Purchase_Orders', 'Invoices', 'Campaigns', 'Cases', 'Price_Books',
     ];
 
     public function __construct(ZohoCrmService $service)
@@ -187,20 +185,20 @@ class ZohoCrmWrapper
                 if ($actionWrapper && method_exists($actionWrapper, 'getData')) {
                     $actionResponses = $actionWrapper->getData();
 
-                    if (!empty($actionResponses)) {
+                    if (! empty($actionResponses)) {
                         $actionResponse = $actionResponses[0];
                         if ($actionResponse->getStatus()->getValue() === 'success') {
                             return [
                                 'success' => true,
                                 'id' => $actionResponse->getDetails()['id'],
                                 'message' => 'Record created successfully',
-                                'data' => $data
+                                'data' => $data,
                             ];
                         } else {
                             return [
                                 'success' => false,
                                 'message' => $actionResponse->getMessage()->getValue(),
-                                'errors' => $actionResponse->getDetails() ?? []
+                                'errors' => $actionResponse->getDetails() ?? [],
                             ];
                         }
                     }
@@ -211,29 +209,28 @@ class ZohoCrmWrapper
 
                 if ($errorObject && method_exists($errorObject, 'getMessage')) {
                     $message = $errorObject->getMessage();
-                    $errorMessage = is_object($message) && method_exists($message, 'getValue') 
-                        ? $message->getValue() 
+                    $errorMessage = is_object($message) && method_exists($message, 'getValue')
+                        ? $message->getValue()
                         : (string) $message;
                 }
 
                 return [
                     'success' => false,
                     'message' => $errorMessage,
-                    'errors' => []
+                    'errors' => [],
                 ];
             }
 
             return [
                 'success' => false,
                 'message' => 'Unexpected response format',
-                'errors' => []
+                'errors' => [],
             ];
-
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => 'Exception occurred: ' . $e->getMessage(),
-                'errors' => []
+                'message' => 'Exception occurred: '.$e->getMessage(),
+                'errors' => [],
             ];
         }
     }
@@ -253,18 +250,18 @@ class ZohoCrmWrapper
             $service->initialize();
 
             // Create record instance
-            $record = new \com\zoho\crm\api\record\Record();
-            
+            $record = new \com\zoho\crm\api\record\Record;
+
             // Set the record ID
             $record->setId($recordId);
-            
+
             // Add field values
             foreach ($data as $field => $value) {
                 $record->addKeyValue($field, $value);
             }
 
             // Create request wrapper
-            $request = new \com\zoho\crm\api\record\BodyWrapper();
+            $request = new \com\zoho\crm\api\record\BodyWrapper;
             $request->setData([$record]);
 
             // Update the record
@@ -272,25 +269,25 @@ class ZohoCrmWrapper
 
             if ($response->isExpected()) {
                 $responseWrapper = $response->getObject();
-                
+
                 if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
                     $records = $responseWrapper->getData();
-                    
-                    if (!empty($records)) {
+
+                    if (! empty($records)) {
                         $recordResponse = $records[0];
-                        
+
                         if (method_exists($recordResponse, 'getCode')) {
                             $code = $recordResponse->getCode();
-                            
+
                             // Handle Choice object for response codes
                             $codeValue = is_object($code) && method_exists($code, 'getValue') ? $code->getValue() : $code;
-                            
+
                             if ($codeValue === 'SUCCESS') {
                                 return [
                                     'success' => true,
                                     'id' => $recordId,
                                     'message' => 'Record updated successfully',
-                                    'data' => $data
+                                    'data' => $data,
                                 ];
                             }
                         }
@@ -301,13 +298,13 @@ class ZohoCrmWrapper
             return [
                 'success' => false,
                 'message' => 'Failed to update record',
-                'errors' => []
+                'errors' => [],
             ];
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => 'Update failed: ' . $e->getMessage(),
-                'errors' => [$e->getMessage()]
+                'message' => 'Update failed: '.$e->getMessage(),
+                'errors' => [$e->getMessage()],
             ];
         }
     }
@@ -327,7 +324,7 @@ class ZohoCrmWrapper
             $service->initialize();
 
             // Create parameter map with record ID
-            $paramInstance = new \com\zoho\crm\api\ParameterMap();
+            $paramInstance = new \com\zoho\crm\api\ParameterMap;
             $paramInstance->add(\com\zoho\crm\api\record\DeleteRecordsParam::ids(), $recordId);
 
             // Delete the record
@@ -335,19 +332,19 @@ class ZohoCrmWrapper
 
             if ($response->isExpected()) {
                 $responseWrapper = $response->getObject();
-                
+
                 if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
                     $records = $responseWrapper->getData();
-                    
-                    if (!empty($records)) {
+
+                    if (! empty($records)) {
                         $recordResponse = $records[0];
-                        
-                        if (method_exists($recordResponse, 'getCode') && 
+
+                        if (method_exists($recordResponse, 'getCode') &&
                             $recordResponse->getCode() === 'SUCCESS') {
                             return [
                                 'success' => true,
                                 'id' => $recordId,
-                                'message' => 'Record deleted successfully'
+                                'message' => 'Record deleted successfully',
                             ];
                         }
                     }
@@ -357,13 +354,13 @@ class ZohoCrmWrapper
             return [
                 'success' => false,
                 'message' => 'Failed to delete record',
-                'errors' => []
+                'errors' => [],
             ];
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => 'Delete failed: ' . $e->getMessage(),
-                'errors' => [$e->getMessage()]
+                'message' => 'Delete failed: '.$e->getMessage(),
+                'errors' => [$e->getMessage()],
             ];
         }
     }

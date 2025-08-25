@@ -96,6 +96,7 @@ class Task extends ZohoCrmModel
     public function markAsCompleted(): array
     {
         $this->Status = 'Completed';
+
         return $this->save();
     }
 
@@ -105,6 +106,7 @@ class Task extends ZohoCrmModel
     public function markAsInProgress(): array
     {
         $this->Status = 'In Progress';
+
         return $this->save();
     }
 }

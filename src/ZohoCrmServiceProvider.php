@@ -2,9 +2,9 @@
 
 namespace Asciisd\LaravelZohoCrm;
 
-use Illuminate\Support\ServiceProvider;
-use Asciisd\LaravelZohoCrm\Console\Commands\ZohoCrmTokenCommand;
 use Asciisd\LaravelZohoCrm\Console\Commands\ZohoCrmTestCommand;
+use Asciisd\LaravelZohoCrm\Console\Commands\ZohoCrmTokenCommand;
+use Illuminate\Support\ServiceProvider;
 
 class ZohoCrmServiceProvider extends ServiceProvider
 {
@@ -14,7 +14,7 @@ class ZohoCrmServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(
-            __DIR__ . '/../config/zoho-crm.php',
+            __DIR__.'/../config/zoho-crm.php',
             'zoho-crm'
         );
 
@@ -32,11 +32,11 @@ class ZohoCrmServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__ . '/../config/zoho-crm.php' => config_path('zoho-crm.php'),
+                __DIR__.'/../config/zoho-crm.php' => config_path('zoho-crm.php'),
             ], 'zoho-crm-config');
 
             $this->publishes([
-                __DIR__ . '/../database/migrations' => database_path('migrations'),
+                __DIR__.'/../database/migrations' => database_path('migrations'),
             ], 'zoho-crm-migrations');
 
             $this->commands([
@@ -45,7 +45,7 @@ class ZohoCrmServiceProvider extends ServiceProvider
             ]);
         }
 
-        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
     }
 
     /**

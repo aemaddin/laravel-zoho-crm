@@ -2,15 +2,15 @@
 
 namespace Asciisd\LaravelZohoCrm\Tests\Unit;
 
+use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
 use Asciisd\LaravelZohoCrm\Tests\TestCase;
 use Asciisd\LaravelZohoCrm\ZohoCrmService;
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
 
 class ZohoCrmServiceTest extends TestCase
 {
     public function test_service_can_be_instantiated()
     {
-        $service = new ZohoCrmService();
+        $service = new ZohoCrmService;
         $this->assertInstanceOf(ZohoCrmService::class, $service);
     }
 
@@ -37,7 +37,7 @@ class ZohoCrmServiceTest extends TestCase
     {
         $newConfig = ['test_key' => 'test_value'];
         ZohoCrm::setConfig($newConfig);
-        
+
         $config = ZohoCrm::getConfig();
         $this->assertEquals('test_value', $config['test_key']);
     }
@@ -58,7 +58,7 @@ class ZohoCrmServiceTest extends TestCase
         $methods = [
             'records', 'modules', 'users', 'org', 'fields',
             'layouts', 'relatedRecords', 'attachments', 'notes',
-            'tags', 'customViews'
+            'tags', 'customViews',
         ];
 
         foreach ($methods as $method) {

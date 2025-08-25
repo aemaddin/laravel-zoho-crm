@@ -2,11 +2,11 @@
 
 namespace Asciisd\LaravelZohoCrm\Console\Commands;
 
-use Illuminate\Console\Command;
 use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-use com\zoho\crm\api\record\GetRecordsParam;
 use com\zoho\crm\api\HeaderMap;
 use com\zoho\crm\api\ParameterMap;
+use com\zoho\crm\api\record\GetRecordsParam;
+use Illuminate\Console\Command;
 
 class ZohoCrmTestCommand extends Command
 {
@@ -30,24 +30,25 @@ class ZohoCrmTestCommand extends Command
         $module = $this->option('module');
         $limit = (int) $this->option('limit');
 
-        $this->info("Testing Zoho CRM connection...");
+        $this->info('Testing Zoho CRM connection...');
 
         try {
             // Test organization info
             $this->testOrganization();
-            
+
             // Test modules
             $this->testModules();
-            
+
             // Test records
             $this->testRecords($module, $limit);
-            
+
             $this->info('✓ All tests passed successfully!');
+
             return 0;
-            
         } catch (\Exception $e) {
             $this->error("✗ Test failed: {$e->getMessage()}");
             $this->line("Stack trace: {$e->getTraceAsString()}");
+
             return 1;
         }
     }
@@ -58,9 +59,9 @@ class ZohoCrmTestCommand extends Command
     protected function testOrganization(): void
     {
         $this->line('Testing organization info...');
-        
+
         $response = ZohoCrm::org()->getOrganizations();
-        
+
         if ($response->isExpected()) {
             $organizations = $response->getObject();
             if ($organizations && count($organizations) > 0) {
@@ -78,14 +79,14 @@ class ZohoCrmTestCommand extends Command
     protected function testModules(): void
     {
         $this->line('Testing modules...');
-        
+
         $response = ZohoCrm::modules()->getModules();
-        
+
         if ($response->isExpected()) {
             $modules = $response->getObject();
             if ($modules && count($modules) > 0) {
-                $moduleNames = array_map(fn($module) => $module->getAPIName(), $modules);
-                $this->info('✓ Available modules: ' . implode(', ', array_slice($moduleNames, 0, 5)) . 
+                $moduleNames = array_map(fn ($module) => $module->getAPIName(), $modules);
+                $this->info('✓ Available modules: '.implode(', ', array_slice($moduleNames, 0, 5)).
                            (count($moduleNames) > 5 ? '...' : ''));
             }
         } else {
@@ -99,20 +100,20 @@ class ZohoCrmTestCommand extends Command
     protected function testRecords(string $module, int $limit): void
     {
         $this->line("Testing records from {$module} module...");
-        
-        $paramInstance = new ParameterMap();
+
+        $paramInstance = new ParameterMap;
         $paramInstance->add(GetRecordsParam::perPage(), $limit);
-        
-        $headerInstance = new HeaderMap();
-        
+
+        $headerInstance = new HeaderMap;
+
         $response = ZohoCrm::records()->getRecords($module, $paramInstance, $headerInstance);
-        
+
         if ($response->isExpected()) {
             $records = $response->getObject();
             if ($records && $records->getData() && count($records->getData()) > 0) {
                 $recordsData = $records->getData();
                 $this->info("✓ Fetched {$records->getInfo()->getCount()} records from {$module}");
-                
+
                 // Display first record details
                 if (count($recordsData) > 0) {
                     $firstRecord = $recordsData[0];

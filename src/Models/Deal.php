@@ -105,10 +105,10 @@ class Deal extends ZohoCrmModel
             'Proposal/Price Quote' => 75,
             'Negotiation/Review' => 90,
             'Closed Won' => 100,
-            'Closed Lost' => 0
+            'Closed Lost' => 0,
         ];
 
-        if (!isset($stageProgression[$newStage])) {
+        if (! isset($stageProgression[$newStage])) {
             return ['success' => false, 'message' => 'Invalid stage'];
         }
 

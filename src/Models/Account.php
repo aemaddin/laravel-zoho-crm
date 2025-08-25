@@ -78,7 +78,7 @@ class Account extends ZohoCrmModel
      */
     public function contacts()
     {
-        if (!$this->exists) {
+        if (! $this->exists) {
             throw new \RuntimeException('Cannot get contacts for unsaved account');
         }
 
@@ -90,7 +90,7 @@ class Account extends ZohoCrmModel
      */
     public function deals()
     {
-        if (!$this->exists) {
+        if (! $this->exists) {
             throw new \RuntimeException('Cannot get deals for unsaved account');
         }
 

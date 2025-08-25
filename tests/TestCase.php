@@ -2,15 +2,15 @@
 
 namespace Asciisd\LaravelZohoCrm\Tests;
 
-use Orchestra\Testbench\TestCase as BaseTestCase;
 use Asciisd\LaravelZohoCrm\ZohoCrmServiceProvider;
+use Orchestra\Testbench\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Additional setup if needed
     }
 

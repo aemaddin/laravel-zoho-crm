@@ -8,8 +8,11 @@ use JsonSerializable;
 class ZohoCrmRecord implements ArrayAccess, JsonSerializable
 {
     protected array $attributes = [];
+
     protected string $module;
+
     protected string $id;
+
     protected bool $exists = false;
 
     public function __construct(array $attributes = [], string $module = '', bool $exists = false)
@@ -17,7 +20,7 @@ class ZohoCrmRecord implements ArrayAccess, JsonSerializable
         $this->attributes = $attributes;
         $this->module = $module;
         $this->exists = $exists;
-        
+
         if (isset($attributes['id'])) {
             $this->id = $attributes['id'];
         }
@@ -101,7 +104,7 @@ class ZohoCrmRecord implements ArrayAccess, JsonSerializable
     public function update(array $data): bool
     {
         try {
-            if (!$this->exists || !$this->getId()) {
+            if (! $this->exists || ! $this->getId()) {
                 throw new \Exception('Cannot update a record that does not exist in Zoho CRM');
             }
 
@@ -112,12 +115,14 @@ class ZohoCrmRecord implements ArrayAccess, JsonSerializable
                 foreach ($data as $key => $value) {
                     $this->setAttribute($key, $value);
                 }
+
                 return true;
             }
 
             return false;
         } catch (\Exception $e) {
-            \Log::error('Record update failed: ' . $e->getMessage());
+            \Log::error('Record update failed: '.$e->getMessage());
+
             return false;
         }
     }
@@ -128,7 +133,7 @@ class ZohoCrmRecord implements ArrayAccess, JsonSerializable
     public function delete(): bool
     {
         try {
-            if (!$this->exists || !$this->getId()) {
+            if (! $this->exists || ! $this->getId()) {
                 throw new \Exception('Cannot delete a record that does not exist in Zoho CRM');
             }
 
@@ -136,12 +141,14 @@ class ZohoCrmRecord implements ArrayAccess, JsonSerializable
 
             if ($result['success']) {
                 $this->exists = false;
+
                 return true;
             }
 
             return false;
         } catch (\Exception $e) {
-            \Log::error('Record deletion failed: ' . $e->getMessage());
+            \Log::error('Record deletion failed: '.$e->getMessage());
+
             return false;
         }
     }
@@ -152,7 +159,7 @@ class ZohoCrmRecord implements ArrayAccess, JsonSerializable
     public function refresh(): self
     {
         try {
-            if (!$this->getId()) {
+            if (! $this->getId()) {
                 return $this;
             }
 
@@ -166,7 +173,8 @@ class ZohoCrmRecord implements ArrayAccess, JsonSerializable
 
             return $this;
         } catch (\Exception $e) {
-            \Log::error('Record refresh failed: ' . $e->getMessage());
+            \Log::error('Record refresh failed: '.$e->getMessage());
+
             return $this;
         }
     }

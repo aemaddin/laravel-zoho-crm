@@ -22,13 +22,13 @@ class Lead extends ZohoCrmModel
      */
     public function convertToContact(array $accountData = []): array
     {
-        if (!$this->exists) {
+        if (! $this->exists) {
             throw new \RuntimeException('Cannot convert unsaved lead');
         }
 
         // Create account if data provided
         $accountId = null;
-        if (!empty($accountData)) {
+        if (! empty($accountData)) {
             $accountResult = Account::create($accountData);
             if ($accountResult['success']) {
                 $accountId = $accountResult['id'];
@@ -59,13 +59,13 @@ class Lead extends ZohoCrmModel
                 'success' => true,
                 'contact_id' => $contactResult['id'],
                 'account_id' => $accountId,
-                'lead_id' => $this->getId()
+                'lead_id' => $this->getId(),
             ];
         }
 
         return [
             'success' => false,
-            'message' => 'Failed to create contact'
+            'message' => 'Failed to create contact',
         ];
     }
 

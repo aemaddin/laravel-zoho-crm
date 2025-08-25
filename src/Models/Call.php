@@ -63,9 +63,10 @@ class Call extends ZohoCrmModel
     public static function scheduledToday()
     {
         $today = date('Y-m-d');
+
         return static::query()
-            ->where('Call_Start_Time', '>=', $today . ' 00:00:00')
-            ->where('Call_Start_Time', '<=', $today . ' 23:59:59');
+            ->where('Call_Start_Time', '>=', $today.' 00:00:00')
+            ->where('Call_Start_Time', '<=', $today.' 23:59:59');
     }
 
     /**

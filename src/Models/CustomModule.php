@@ -41,9 +41,10 @@ class CustomModule extends ZohoCrmModel
      */
     public static function getModule(): string
     {
-        if (!isset(static::$module)) {
+        if (! isset(static::$module)) {
             throw new \RuntimeException('Module name not set for CustomModule');
         }
+
         return static::$module;
     }
 
@@ -176,12 +177,12 @@ class CustomModule extends ZohoCrmModel
      */
     protected function performUpdate(): array
     {
-        if (!$this->id) {
+        if (! $this->id) {
             throw new \RuntimeException('Cannot update model without ID');
         }
 
         $dirty = $this->getDirty();
-        
+
         if (empty($dirty)) {
             return ['success' => true, 'message' => 'No changes to save'];
         }
@@ -209,8 +210,9 @@ class CustomModule extends ZohoCrmModel
     public static function __callStatic(string $method, array $parameters)
     {
         // If first parameter is a string, treat it as module name
-        if (isset($parameters[0]) && is_string($parameters[0]) && !in_array($method, ['create', 'find', 'all', 'first', 'query', 'select', 'where', 'orderBy', 'limit', 'paginate', 'update', 'delete'])) {
+        if (isset($parameters[0]) && is_string($parameters[0]) && ! in_array($method, ['create', 'find', 'all', 'first', 'query', 'select', 'where', 'orderBy', 'limit', 'paginate', 'update', 'delete'])) {
             $moduleName = array_shift($parameters);
+
             return (new static($moduleName))->$method(...$parameters);
         }
 

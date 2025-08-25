@@ -2,20 +2,26 @@
 
 namespace Asciisd\LaravelZohoCrm;
 
-use com\zoho\crm\api\record\GetRecordsParam;
-use com\zoho\crm\api\record\SearchRecordsParam;
 use com\zoho\crm\api\HeaderMap;
 use com\zoho\crm\api\ParameterMap;
+use com\zoho\crm\api\record\GetRecordsParam;
+use com\zoho\crm\api\record\SearchRecordsParam;
 use Illuminate\Support\Collection;
 
 class ZohoCrmQueryBuilder
 {
     protected string $module;
+
     protected ?int $perPage = null;
+
     protected ?int $page = null;
+
     protected ?string $sortBy = null;
+
     protected ?string $sortOrder = null;
+
     protected array $fields = [];
+
     protected array $conditions = [];
 
     public function __construct(string $module)
@@ -32,6 +38,7 @@ class ZohoCrmQueryBuilder
         if (empty($this->fields)) {
             $this->fields = ['First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time'];
         }
+
         return $this->get();
     }
 
@@ -55,7 +62,7 @@ class ZohoCrmQueryBuilder
             'current_page' => $page,
             'per_page' => $perPage,
             'total' => $records->count(),
-            'has_more' => $records->count() === $perPage
+            'has_more' => $records->count() === $perPage,
         ];
     }
 
@@ -66,15 +73,15 @@ class ZohoCrmQueryBuilder
     {
         // Check if faking is enabled
         if (ZohoCrmFakeService::isFaking()) {
-            $fieldsToRetrieve = !empty($this->fields) ? $this->fields : [
-                'First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time', 'Modified_Time'
+            $fieldsToRetrieve = ! empty($this->fields) ? $this->fields : [
+                'First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time', 'Modified_Time',
             ];
             $recordData = ZohoCrmFakeService::fakeFindResponse($this->module, $id, $fieldsToRetrieve);
-            
+
             if ($recordData) {
                 return new ZohoCrmRecord($recordData, $this->module, true);
             }
-            
+
             return null;
         }
 
@@ -84,10 +91,10 @@ class ZohoCrmQueryBuilder
 
             $paramInstance = new ParameterMap;
             $headerInstance = new HeaderMap;
-            
+
             // Set fields if specified, otherwise use default fields
-            $fieldsToRetrieve = !empty($this->fields) ? $this->fields : [
-                'First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time'
+            $fieldsToRetrieve = ! empty($this->fields) ? $this->fields : [
+                'First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time',
             ];
             $paramInstance->add(GetRecordsParam::fields(), implode(',', $fieldsToRetrieve));
 
@@ -95,12 +102,13 @@ class ZohoCrmQueryBuilder
 
             if ($response->isExpected()) {
                 $responseWrapper = $response->getObject();
-                
+
                 if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
                     $records = $responseWrapper->getData();
-                    
-                    if (!empty($records)) {
+
+                    if (! empty($records)) {
                         $formattedData = $this->formatRecord($records[0]);
+
                         return new ZohoCrmRecord($formattedData, $this->module, true);
                     }
                 }
@@ -108,7 +116,8 @@ class ZohoCrmQueryBuilder
 
             return null;
         } catch (\Exception $e) {
-            \Log::error('Find method error: ' . $e->getMessage());
+            \Log::error('Find method error: '.$e->getMessage());
+
             return null;
         }
     }
@@ -119,6 +128,7 @@ class ZohoCrmQueryBuilder
     public function select(array $fields): self
     {
         $this->fields = $fields;
+
         return $this;
     }
 
@@ -130,8 +140,9 @@ class ZohoCrmQueryBuilder
         $this->conditions[] = [
             'field' => $field,
             'operator' => $operator,
-            'value' => $value
+            'value' => $value,
         ];
+
         return $this;
     }
 
@@ -142,6 +153,7 @@ class ZohoCrmQueryBuilder
     {
         $this->sortBy = $field;
         $this->sortOrder = $direction;
+
         return $this;
     }
 
@@ -151,6 +163,7 @@ class ZohoCrmQueryBuilder
     public function limit(int $limit): self
     {
         $this->perPage = $limit;
+
         return $this;
     }
 
@@ -164,6 +177,7 @@ class ZohoCrmQueryBuilder
             $this->fields = ['First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time'];
         }
         $records = $this->limit(1)->get();
+
         return $records->first();
     }
 
@@ -181,6 +195,7 @@ class ZohoCrmQueryBuilder
                 'sort_by' => $this->sortBy,
                 'sort_order' => $this->sortOrder,
             ];
+
             return ZohoCrmFakeService::fakeRetrieveResponse($this->module, $params);
         }
 
@@ -192,7 +207,7 @@ class ZohoCrmQueryBuilder
             $headerInstance = new HeaderMap;
 
             // If we have where conditions, use searchRecords instead of getRecords
-            if (!empty($this->conditions)) {
+            if (! empty($this->conditions)) {
                 return $this->executeSearchQuery($service, $paramInstance, $headerInstance);
             }
 
@@ -206,7 +221,7 @@ class ZohoCrmQueryBuilder
             }
 
             // Set fields
-            if (!empty($this->fields)) {
+            if (! empty($this->fields)) {
                 $paramInstance->add(GetRecordsParam::fields(), implode(',', $this->fields));
             }
 
@@ -214,7 +229,7 @@ class ZohoCrmQueryBuilder
             if ($this->sortBy) {
                 $sortField = $this->sortBy;
                 if ($this->sortOrder === 'desc') {
-                    $sortField = '-' . $sortField;
+                    $sortField = '-'.$sortField;
                 }
                 $paramInstance->add(GetRecordsParam::sortBy(), $sortField);
             }
@@ -224,10 +239,10 @@ class ZohoCrmQueryBuilder
 
             if ($response->isExpected()) {
                 $responseWrapper = $response->getObject();
-                
+
                 if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
                     $records = $responseWrapper->getData();
-                    
+
                     if ($records) {
                         return collect(array_map([$this, 'formatRecord'], $records));
                     }
@@ -252,7 +267,7 @@ class ZohoCrmQueryBuilder
             // Create the record with updated data
             $record = new \com\zoho\crm\api\record\Record;
             $record->setId($id);
-            
+
             foreach ($data as $field => $value) {
                 $record->addKeyValue($field, $value);
             }
@@ -271,14 +286,14 @@ class ZohoCrmQueryBuilder
                 if ($actionWrapper && method_exists($actionWrapper, 'getData')) {
                     $actionResponses = $actionWrapper->getData();
 
-                    if (!empty($actionResponses)) {
+                    if (! empty($actionResponses)) {
                         $actionResponse = $actionResponses[0];
                         if ($actionResponse->getStatus()->getValue() === 'success') {
                             return [
                                 'success' => true,
                                 'id' => $id,
                                 'message' => 'Record updated successfully',
-                                'data' => $data
+                                'data' => $data,
                             ];
                         }
                     }
@@ -288,14 +303,13 @@ class ZohoCrmQueryBuilder
             return [
                 'success' => false,
                 'message' => 'Failed to update record',
-                'errors' => []
+                'errors' => [],
             ];
-
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => 'Exception occurred: ' . $e->getMessage(),
-                'errors' => []
+                'message' => 'Exception occurred: '.$e->getMessage(),
+                'errors' => [],
             ];
         }
     }
@@ -323,13 +337,13 @@ class ZohoCrmQueryBuilder
                 if ($actionWrapper && method_exists($actionWrapper, 'getData')) {
                     $actionResponses = $actionWrapper->getData();
 
-                    if (!empty($actionResponses)) {
+                    if (! empty($actionResponses)) {
                         $actionResponse = $actionResponses[0];
                         if ($actionResponse->getStatus()->getValue() === 'success') {
                             return [
                                 'success' => true,
                                 'id' => $id,
-                                'message' => 'Record deleted successfully'
+                                'message' => 'Record deleted successfully',
                             ];
                         }
                     }
@@ -339,14 +353,13 @@ class ZohoCrmQueryBuilder
             return [
                 'success' => false,
                 'message' => 'Failed to delete record',
-                'errors' => []
+                'errors' => [],
             ];
-
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => 'Exception occurred: ' . $e->getMessage(),
-                'errors' => []
+                'message' => 'Exception occurred: '.$e->getMessage(),
+                'errors' => [],
             ];
         }
     }
@@ -357,11 +370,11 @@ class ZohoCrmQueryBuilder
     protected function formatRecord($record): array
     {
         $formatted = [
-            'id' => $record->getId()
+            'id' => $record->getId(),
         ];
 
         // If specific fields were requested, only get those fields
-        if (!empty($this->fields)) {
+        if (! empty($this->fields)) {
             foreach ($this->fields as $field) {
                 try {
                     $value = $record->getKeyValue($field);
@@ -377,7 +390,7 @@ class ZohoCrmQueryBuilder
             $commonFields = [
                 'First_Name', 'Last_Name', 'Email', 'Phone', 'Company', 'Account_Name',
                 'Deal_Name', 'Stage', 'Amount', 'Closing_Date', 'Lead_Status', 'Lead_Source',
-                'Description', 'Created_Time', 'Modified_Time', 'Owner'
+                'Description', 'Created_Time', 'Modified_Time', 'Owner',
             ];
 
             foreach ($commonFields as $field) {
@@ -405,7 +418,7 @@ class ZohoCrmQueryBuilder
         $paramInstance->add(SearchRecordsParam::criteria(), $criteria);
 
         // Set fields for search
-        if (!empty($this->fields)) {
+        if (! empty($this->fields)) {
             $paramInstance->add(SearchRecordsParam::fields(), implode(',', $this->fields));
         }
 
@@ -423,15 +436,16 @@ class ZohoCrmQueryBuilder
 
         if ($response->isExpected()) {
             $responseWrapper = $response->getObject();
-            
+
             if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
                 $records = $responseWrapper->getData();
-                
-                if (!empty($records)) {
+
+                if (! empty($records)) {
                     $formattedRecords = [];
                     foreach ($records as $record) {
                         $formattedRecords[] = $this->formatRecord($record);
                     }
+
                     return collect($formattedRecords);
                 }
             }
@@ -446,12 +460,12 @@ class ZohoCrmQueryBuilder
     private function buildSearchCriteria(): string
     {
         $criteriaArray = [];
-        
+
         foreach ($this->conditions as $condition) {
             $field = $condition['field'];
             $operator = $condition['operator'];
             $value = $condition['value'];
-            
+
             // Convert operator to Zoho format
             switch ($operator) {
                 case '=':
@@ -494,7 +508,7 @@ class ZohoCrmQueryBuilder
                     break;
             }
         }
-        
+
         // Join multiple conditions with AND
         return implode('and', $criteriaArray);
     }
