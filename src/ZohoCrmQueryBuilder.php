@@ -64,6 +64,20 @@ class ZohoCrmQueryBuilder
      */
     public function find(string $id): ?ZohoCrmRecord
     {
+        // Check if faking is enabled
+        if (ZohoCrmFakeService::isFaking()) {
+            $fieldsToRetrieve = !empty($this->fields) ? $this->fields : [
+                'First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time', 'Modified_Time'
+            ];
+            $recordData = ZohoCrmFakeService::fakeFindResponse($this->module, $id, $fieldsToRetrieve);
+            
+            if ($recordData) {
+                return new ZohoCrmRecord($recordData, $this->module, true);
+            }
+            
+            return null;
+        }
+
         try {
             $service = app(ZohoCrmService::class);
             $service->initialize();
@@ -158,6 +172,18 @@ class ZohoCrmQueryBuilder
      */
     public function get(): Collection
     {
+        // Check if faking is enabled
+        if (ZohoCrmFakeService::isFaking()) {
+            $params = [
+                'fields' => $this->fields,
+                'where' => $this->conditions,
+                'limit' => $this->perPage,
+                'sort_by' => $this->sortBy,
+                'sort_order' => $this->sortOrder,
+            ];
+            return ZohoCrmFakeService::fakeRetrieveResponse($this->module, $params);
+        }
+
         try {
             $service = app(ZohoCrmService::class);
             $service->initialize();

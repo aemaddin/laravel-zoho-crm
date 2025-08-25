@@ -455,6 +455,62 @@ class ZohoCrmService
     }
 
     /**
+     * Enable faking for testing
+     */
+    public static function fake(array $responses = []): void
+    {
+        ZohoCrmFakeService::fake($responses);
+    }
+
+    /**
+     * Stop faking
+     */
+    public static function stopFaking(): void
+    {
+        ZohoCrmFakeService::stopFaking();
+    }
+
+    /**
+     * Check if faking is enabled
+     */
+    public static function isFaking(): bool
+    {
+        return ZohoCrmFakeService::isFaking();
+    }
+
+    /**
+     * Generate fake records for testing
+     */
+    public static function generateFakeRecords(string $module, int $count = 10): array
+    {
+        return ZohoCrmFakeService::generateFakeRecords($module, $count);
+    }
+
+    /**
+     * Assert that a record was created (for testing)
+     */
+    public static function assertRecordCreated(string $module, array $data = []): bool
+    {
+        return ZohoCrmFakeService::assertRecordCreated($module, $data);
+    }
+
+    /**
+     * Get stored fake records (for testing)
+     */
+    public static function getStoredRecords(string $module): array
+    {
+        return ZohoCrmFakeService::getStoredRecords($module);
+    }
+
+    /**
+     * Clear stored fake records (for testing)
+     */
+    public static function clearStoredRecords(): void
+    {
+        ZohoCrmFakeService::clearStoredRecords();
+    }
+
+    /**
      * Handle dynamic method calls for simplified API
      */
     public function __call($method, $parameters)
@@ -482,6 +538,15 @@ class ZohoCrmService
             return new ZohoCrmQueryBuilder($parameters[0] ?? '');
         }
 
+        // Check if it's updateRecord or deleteRecord
+        if ($method === 'updateRecord') {
+            return ZohoCrmWrapper::updateRecord($parameters[0] ?? '', $parameters[1] ?? '', $parameters[2] ?? []);
+        }
+
+        if ($method === 'deleteRecord') {
+            return ZohoCrmWrapper::deleteRecord($parameters[0] ?? '', $parameters[1] ?? '');
+        }
+
         throw new \BadMethodCallException("Method {$method} does not exist.");
     }
 
@@ -490,6 +555,16 @@ class ZohoCrmService
      */
     public static function __callStatic($method, $parameters)
     {
+        // Handle fake method
+        if ($method === 'fake') {
+            return static::fake($parameters[0] ?? []);
+        }
+
+        // Handle other static methods
+        if (in_array($method, ['stopFaking', 'isFaking', 'generateFakeRecords', 'assertRecordCreated', 'getStoredRecords', 'clearStoredRecords'])) {
+            return static::$method(...$parameters);
+        }
+
         $instance = app(static::class);
         return $instance->__call($method, $parameters);
     }

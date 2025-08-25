@@ -25,6 +25,15 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Calls() Query calls
  * @method static \Asciisd\LaravelZohoCrm\ZohoCrmQueryBuilder Module(string $moduleName) Query custom module
  * 
+ * Testing Methods
+ * @method static void fake(array $responses = []) Enable faking for testing
+ * @method static void stopFaking() Disable faking
+ * @method static bool isFaking() Check if faking is enabled
+ * @method static array generateFakeRecords(string $module, int $count = 10) Generate fake records
+ * @method static bool assertRecordCreated(string $module, array $data = []) Assert record was created
+ * @method static array getStoredRecords(string $module) Get stored fake records
+ * @method static void clearStoredRecords() Clear stored fake records
+ * 
  * Advanced Zoho CRM API (Original SDK Methods)
  * @method static \com\zoho\crm\api\record\RecordOperations records()
  * @method static \com\zoho\crm\api\modules\ModulesOperations modules()

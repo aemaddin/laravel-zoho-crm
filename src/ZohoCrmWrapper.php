@@ -158,6 +158,11 @@ class ZohoCrmWrapper
      */
     public static function createRecord(string $module, array $data): array
     {
+        // Check if faking is enabled
+        if (ZohoCrmFakeService::isFaking()) {
+            return ZohoCrmFakeService::fakeCreateResponse($module, $data);
+        }
+
         try {
             $service = app(ZohoCrmService::class);
             $service->initialize();
@@ -238,6 +243,11 @@ class ZohoCrmWrapper
      */
     public static function updateRecord(string $module, string $recordId, array $data): array
     {
+        // Check if faking is enabled
+        if (ZohoCrmFakeService::isFaking()) {
+            return ZohoCrmFakeService::fakeUpdateResponse($module, $recordId, $data);
+        }
+
         try {
             $service = app(ZohoCrmService::class);
             $service->initialize();
@@ -307,6 +317,11 @@ class ZohoCrmWrapper
      */
     public static function deleteRecord(string $module, string $recordId): array
     {
+        // Check if faking is enabled
+        if (ZohoCrmFakeService::isFaking()) {
+            return ZohoCrmFakeService::fakeDeleteResponse($module, $recordId);
+        }
+
         try {
             $service = app(ZohoCrmService::class);
             $service->initialize();
