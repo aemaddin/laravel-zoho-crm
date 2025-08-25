@@ -227,7 +227,7 @@ Convert to array.
 #### `toJson(int $options = 0): string`
 Convert to JSON.
 
-## ZohoCrm Facade (Legacy API)
+## ZohoCrm Facade
 
 ### Authentication & Setup Methods
 

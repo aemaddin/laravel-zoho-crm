@@ -1,33 +1,18 @@
 # Model API Guide
 
-This guide covers the new Laravel-like Model API that provides a safer, more intuitive way to interact with Zoho CRM records.
+This guide covers the Laravel-like Model API that provides an intuitive way to interact with Zoho CRM records.
 
 ## Overview
 
 The Model API introduces dedicated model classes for each Zoho CRM module, providing:
 
-- **Clear intent** - `Lead::create()` vs `ZohoCrm::Lead()` (which could be accidentally called)
+- **Clear intent** - `Lead::create()` makes it obvious you're creating a record
 - **Laravel-like syntax** - Familiar patterns for Laravel developers
 - **Instance-based approach** - `$lead = new Lead(); $lead->save()`
 - **Built-in convenience methods** - `Lead::qualified()`, `Deal::won()`, etc.
 - **Type safety** - Better IDE support and error prevention
 
-## Why Use the Model API?
-
-### ❌ Problems with Legacy API
-
-```php
-// Could be accidentally called - not clear it's creating a record
-$result = ZohoCrm::Lead($data);
-
-// Verbose and not immediately clear
-$leads = ZohoCrm::Leads()->where('Status', '=', 'Qualified')->get();
-
-// Custom modules require remembering exact syntax
-$result = ZohoCrm::Custom('Module_Name', $data);
-```
-
-### ✅ Benefits of Model API
+## Benefits of the Model API
 
 ```php
 // Clear intent - obviously creating a record
@@ -560,38 +545,15 @@ class SalesPipeline
 }
 ```
 
-## Migration from Legacy API
+## API Design Philosophy
 
-### Before (Legacy API)
-
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-
-// Creating records
-$result = ZohoCrm::Lead($data);
-$result = ZohoCrm::Custom('Projects', $data);
-
-// Querying
-$leads = ZohoCrm::Leads()->all();
-$lead = ZohoCrm::Leads()->find($id);
-$qualified = ZohoCrm::Leads()->where('Status', '=', 'Qualified')->get();
-
-// Updating
-$result = ZohoCrm::updateRecord('Leads', $id, $data);
-$lead = ZohoCrm::Leads()->find($id);
-$lead->update($data);
-
-// Deleting
-$result = ZohoCrm::deleteRecord('Leads', $id);
-```
-
-### After (Model API)
+The Model API is designed around Laravel conventions and best practices:
 
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
 use Asciisd\LaravelZohoCrm\Models\CustomModule;
 
-// Creating records - clearer intent
+// Creating records - clear intent
 $result = Lead::create($data);
 $result = CustomModule::createIn('Projects', $data);
 
@@ -599,10 +561,10 @@ $result = CustomModule::createIn('Projects', $data);
 $lead = new Lead($data);
 $lead->save();
 
-// Querying - same methods, cleaner syntax
+// Querying - familiar Laravel syntax
 $leads = Lead::all();
 $lead = Lead::find($id);
-$qualified = Lead::qualified()->get(); // or Lead::where('Status', '=', 'Qualified')->get();
+$qualified = Lead::qualified()->get();
 
 // Updating - using record objects
 $lead = Lead::find($id);
@@ -618,14 +580,14 @@ $lead->delete();
 
 ## Best Practices
 
-### 1. Use Model API for New Code
+### 1. Use Clear Method Names
 
 ```php
-// ✅ Recommended - Clear and safe
+// ✅ Recommended - Clear intent
 $result = Lead::create($data);
 
-// ❌ Legacy - Could be accidentally called
-$result = ZohoCrm::Lead($data);
+// ✅ Explicit for custom modules
+$result = CustomModule::createIn('Projects', $data);
 ```
 
 ### 2. Leverage Convenience Methods
@@ -634,7 +596,7 @@ $result = ZohoCrm::Lead($data);
 // ✅ Use convenience methods when available
 $qualifiedLeads = Lead::qualified()->get();
 
-// ❌ Verbose when convenience method exists
+// ✅ Also valid when you need specific conditions
 $qualifiedLeads = Lead::where('Lead_Status', '=', 'Qualified')->get();
 ```
 
@@ -645,7 +607,7 @@ $qualifiedLeads = Lead::where('Lead_Status', '=', 'Qualified')->get();
 $lead = Lead::find($id);
 $lead->update($data);
 
-// ❌ Less convenient
+// ✅ Also valid for simple updates
 $result = Lead::update($id, $data);
 ```
 

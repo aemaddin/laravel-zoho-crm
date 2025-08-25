@@ -1,19 +1,12 @@
 # CRUD Operations
 
-This guide covers all Create, Read, Update, and Delete operations using the Laravel Zoho CRM package's new Laravel-like model API.
+This guide covers all Create, Read, Update, and Delete operations using the Laravel Zoho CRM package's Laravel-like model API.
 
 ## Overview
 
-The package provides two APIs for interacting with Zoho CRM records:
-
-1. **New Laravel-like Model API** (Recommended) - Uses dedicated model classes like `Lead::create()`, `Contact::find()`, etc.
-2. **Legacy Facade API** - Uses `ZohoCrm::Lead()`, `ZohoCrm::Leads()->find()`, etc.
-
-This guide focuses on the **new model API** which is safer, more intuitive, and follows Laravel conventions.
+The package provides a Laravel-like model API for interacting with Zoho CRM records using dedicated model classes like `Lead::create()`, `Contact::find()`, etc. This approach is safe, intuitive, and follows Laravel conventions.
 
 ## Create Operations
-
-### New Model API (Recommended)
 
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
@@ -43,19 +36,6 @@ $lead->Email = 'john@example.com';
 $result = $lead->save();
 ```
 
-### Legacy Facade API
-
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-
-// Legacy methods (still supported but not recommended)
-$result = ZohoCrm::Lead($data);
-$result = ZohoCrm::Contact($data);
-$result = ZohoCrm::Account($data);
-$result = ZohoCrm::Deal($data);
-$result = ZohoCrm::Custom('Module_Name', $data);
-```
-
 ### Create Response Format
 
 All create operations return an array with this structure:
@@ -77,8 +57,6 @@ All create operations return an array with this structure:
 ```
 
 ### Lead Creation
-
-#### Using Model API (Recommended)
 
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
@@ -234,12 +212,10 @@ $customData = [
     'Custom_Lookup' => '4226666000002658001' // ID of related record
 ];
 
-$result = ZohoCrm::Custom('Custom_Module_API_Name', $customData);
+$result = CustomModule::createIn('Custom_Module_API_Name', $customData);
 ```
 
 ## Read Operations
-
-### New Model API (Recommended)
 
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
@@ -271,19 +247,6 @@ $highValueLeads = Lead::highValue(1000000)->get();
 // Custom modules
 $projects = CustomModule::allFrom('Projects');
 $project = CustomModule::findIn('Projects', $id);
-```
-
-### Legacy Facade API
-
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-
-// Legacy methods (still supported)
-$leads = ZohoCrm::Leads()->all();
-$firstLead = ZohoCrm::Leads()->first();
-$paginatedLeads = ZohoCrm::Leads()->paginate(10);
-$lead = ZohoCrm::Leads()->find('4226666000002658001');
-$filteredLeads = ZohoCrm::Leads()->where('Email', '=', 'john@example.com')->get();
 ```
 
 ### Field Selection
@@ -401,9 +364,7 @@ $qualifiedDeals = ZohoCrm::Deals()
 
 ## Update Operations
 
-### New Model API (Recommended)
-
-#### Using Record Objects
+### Using Record Objects
 
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
@@ -439,7 +400,7 @@ if ($lead) {
 }
 ```
 
-#### Using Static Methods
+### Using Static Methods
 
 ```php
 // Update using static method
@@ -452,15 +413,6 @@ $updateResult = Lead::update($recordId, $updateData);
     'message' => 'Record updated successfully',
     'data' => [...] // Updated data
 ]
-```
-
-### Legacy Facade API
-
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-
-// Legacy method (still supported)
-$updateResult = ZohoCrm::updateRecord('Leads', $recordId, $updateData);
 ```
 
 ### Update Examples
@@ -538,9 +490,7 @@ if ($lead) {
 
 ## Delete Operations
 
-### New Model API (Recommended)
-
-#### Using Record Objects
+### Using Record Objects
 
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
@@ -561,7 +511,7 @@ if ($lead) {
 }
 ```
 
-#### Using Static Methods
+### Using Static Methods
 
 ```php
 // Delete using static method
@@ -573,15 +523,6 @@ $deleteResult = Lead::delete($recordId);
     'id' => '4226666000002658001',
     'message' => 'Record deleted successfully'
 ]
-```
-
-### Legacy Facade API
-
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-
-// Legacy method (still supported)
-$deleteResult = ZohoCrm::deleteRecord('Leads', $recordId);
 ```
 
 ### Delete Examples
@@ -750,7 +691,7 @@ $project->save();
 
 ## Complete CRUD Workflow Examples
 
-### Lead Management Workflow (New Model API)
+### Lead Management Workflow
 
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
@@ -822,57 +763,6 @@ class LeadManager
         $result = $lead->convertToContact($accountData);
         
         return $result;
-    }
-    
-    // Alternative manual conversion method
-    public function manualConvertLeadToContact($leadId, $accountData = [])
-    {
-        $lead = Lead::find($leadId);
-        
-        if (!$lead) {
-            return ['success' => false, 'message' => 'Lead not found'];
-        }
-        
-        // Create account if data provided
-        $accountId = null;
-        if (!empty($accountData)) {
-            $accountResult = Account::create($accountData);
-            if ($accountResult['success']) {
-                $accountId = $accountResult['id'];
-            }
-        }
-        
-        // Create contact from lead data
-        $contactData = [
-            'Last_Name' => $lead->Last_Name,
-            'First_Name' => $lead->First_Name,
-            'Email' => $lead->Email,
-            'Phone' => $lead->Phone,
-            'Title' => $lead->Designation ?? '',
-        ];
-        
-        if ($accountId) {
-            $contactData['Account_Name'] = $accountId;
-        }
-        
-        $contactResult = Contact::create($contactData);
-        
-        if ($contactResult['success']) {
-            // Update lead status to converted
-            $lead->update(['Lead_Status' => 'Converted']);
-            
-            return [
-                'success' => true,
-                'contact_id' => $contactResult['id'],
-                'account_id' => $accountId,
-                'message' => 'Lead converted successfully'
-            ];
-        }
-        
-        return [
-            'success' => false,
-            'message' => 'Failed to create contact'
-        ];
     }
     
     public function deleteLead($leadId)

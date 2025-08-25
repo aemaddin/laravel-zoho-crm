@@ -4,8 +4,6 @@ Welcome to the comprehensive documentation for the Laravel Zoho CRM package. Thi
 
 ## 🚀 Quick Start
 
-### New Laravel-like Model API (Recommended)
-
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
 use Asciisd\LaravelZohoCrm\Models\Contact;
@@ -41,17 +39,6 @@ $qualifiedLeads = Lead::where('Lead_Status', '=', 'Qualified')
 // Use convenience methods
 $techLeads = Lead::byIndustry('Technology')->get();
 $highValueLeads = Lead::highValue(1000000)->get();
-```
-
-### Legacy Facade API (Still Supported)
-
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-
-// Legacy methods (still work but not recommended)
-$result = ZohoCrm::Lead($data);
-$leads = ZohoCrm::Leads()->all();
-$lead = ZohoCrm::Leads()->find('4226666000002658001');
 ```
 
 ## 📚 Documentation Sections
@@ -98,19 +85,18 @@ OAuth setup, token generation, and authentication management.
 ### 📊 Core Functionality
 
 #### [3. CRUD Operations](03-crud-operations.md)
-Complete guide to Create, Read, Update, and Delete operations using both the new Model API and legacy facade API.
+Complete guide to Create, Read, Update, and Delete operations using the Laravel-like Model API.
 
 **What you'll learn:**
-- New Laravel-like Model API (recommended)
-- Legacy facade API (still supported)
-- Creating records with both approaches
+- Laravel-like Model API with dedicated classes
+- Creating records with static and instance methods
 - Reading and retrieving data
 - Updating existing records
 - Deleting records
 - Response formats and error handling
 
 **Key topics:**
-- Model classes vs facade methods
+- Model classes for each Zoho module
 - Instance-based vs static approaches
 - Lead, Contact, Account, Deal operations
 - Custom module support
@@ -159,19 +145,38 @@ Working with individual record objects for convenient data manipulation.
 ### 🧪 Testing & Development
 
 #### [6. Testing Guide](06-testing.md)
-Comprehensive testing strategies using the fake functionality for mocking API responses.
+Basic testing setup and fake functionality overview.
 
 **What you'll learn:**
-- Fake API responses for testing
-- Pest and PHPUnit integration
-- Custom response scenarios
-- Test data generation
+- Basic fake functionality
+- Simple test setup
+- Core testing concepts
 
 **Key topics:**
-- ZohoCrm::fake() functionality
-- Test assertions and helpers
-- Custom fake responses
-- Performance testing
+- ZohoCrm::fake() basics
+- Simple assertions
+- Basic test patterns
+
+---
+
+#### [10. Complete Testing Guide](10-testing-guide.md)
+Comprehensive testing guide with real-world examples and advanced patterns.
+
+**What you'll learn:**
+- Complete test setup and teardown
+- Advanced fake response customization
+- Testing all Model API features
+- Error scenario testing
+- Integration and performance testing
+- Best practices and common patterns
+
+**Key topics:**
+- Model API testing (Lead::create(), etc.)
+- Custom fake responses with logic
+- Testing lead conversion and deal progression
+- Bulk operations and performance testing
+- Factory patterns and assertion helpers
+- Real-world application testing examples
 - Integration testing patterns
 
 ---
@@ -198,15 +203,14 @@ Performance optimization, caching, error handling, and direct SDK access.
 ---
 
 #### [9. Model API Guide](09-model-api.md)
-Comprehensive guide to the new Laravel-like Model API with dedicated model classes.
+Comprehensive guide to the Laravel-like Model API with dedicated model classes.
 
 **What you'll learn:**
-- Why use the Model API over the legacy facade
 - All available model classes and their features
 - Instance-based vs static approaches
 - Model-specific convenience methods
 - Advanced model features (lead conversion, deal progression, etc.)
-- Migration from legacy API
+- API design philosophy and best practices
 
 **Key topics:**
 - Lead, Contact, Account, Deal, Task, Event, Call models
@@ -225,7 +229,7 @@ Comprehensive guide to the new Laravel-like Model API with dedicated model class
 - **Instance-based approach** with `$lead = new Lead(); $lead->save()` 
 - **Eloquent-like syntax** for familiar Laravel development experience
 - **Built-in convenience methods** like `Lead::qualified()`, `Deal::won()`
-- **Safe and intuitive** - harder to accidentally call wrong methods
+- **Safe and intuitive** - clear method names prevent accidental calls
 
 ### 🔍 Query Capabilities
 - **Field selection** for optimized API calls
@@ -277,7 +281,7 @@ src/
 
 ## 🎨 Usage Patterns
 
-### New Model API (Recommended)
+### CRUD Operations
 ```php
 use Asciisd\LaravelZohoCrm\Models\Lead;
 use Asciisd\LaravelZohoCrm\Models\CustomModule;
@@ -345,17 +349,6 @@ expect($result['success'])->toBeTrue();
 expect(ZohoCrm::assertRecordCreated('Leads'))->toBeTrue();
 ```
 
-### Legacy Facade API (Still Supported)
-```php
-use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
-
-// Legacy methods (still work)
-$result = ZohoCrm::Lead($data);
-$leads = ZohoCrm::Leads()->all();
-$lead = ZohoCrm::Leads()->find($id);
-$lead->update($data);
-```
-
 ## 🔧 Configuration
 
 ### Environment Variables
@@ -393,11 +386,11 @@ ZOHO_CRM_TOKEN_STORAGE=file     # file, database
 ### Documentation Navigation
 - **New to the package?** Start with [Installation](01-installation.md)
 - **Need authentication?** Check [Authentication Guide](02-authentication.md)
-- **Want to use the new API?** Read [Model API Guide](09-model-api.md) 
+- **Want to learn the API?** Read [Model API Guide](09-model-api.md) 
 - **Want to create records?** See [CRUD Operations](03-crud-operations.md)
 - **Building complex queries?** Read [Query Builder](04-query-builder.md)
 - **Working with individual records?** Learn [Record Objects](05-record-objects.md)
-- **Testing your code?** Follow [Testing Guide](06-testing.md)
+- **Testing your code?** Follow [Complete Testing Guide](10-testing-guide.md)
 - **Need advanced features?** Explore [Advanced Features](07-advanced-features.md)
 
 ### Support Resources
