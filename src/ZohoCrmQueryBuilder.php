@@ -62,7 +62,7 @@ class ZohoCrmQueryBuilder
     /**
      * Find a record by ID
      */
-    public function find(string $id): ?array
+    public function find(string $id): ?ZohoCrmRecord
     {
         try {
             $service = app(ZohoCrmService::class);
@@ -86,7 +86,8 @@ class ZohoCrmQueryBuilder
                     $records = $responseWrapper->getData();
                     
                     if (!empty($records)) {
-                        return $this->formatRecord($records[0]);
+                        $formattedData = $this->formatRecord($records[0]);
+                        return new ZohoCrmRecord($formattedData, $this->module, true);
                     }
                 }
             }

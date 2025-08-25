@@ -5,6 +5,7 @@ namespace Asciisd\LaravelZohoCrm;
 use com\zoho\crm\api\record\Record;
 use com\zoho\crm\api\record\BodyWrapper;
 use com\zoho\crm\api\record\GetRecordsParam;
+use com\zoho\crm\api\record\DeleteRecordsParam;
 use com\zoho\crm\api\HeaderMap;
 use com\zoho\crm\api\ParameterMap;
 use Illuminate\Support\Collection;
@@ -228,6 +229,126 @@ class ZohoCrmWrapper
                 'success' => false,
                 'message' => 'Exception occurred: ' . $e->getMessage(),
                 'errors' => []
+            ];
+        }
+    }
+
+    /**
+     * Update a record in Zoho CRM
+     */
+    public static function updateRecord(string $module, string $recordId, array $data): array
+    {
+        try {
+            $service = app(ZohoCrmService::class);
+            $service->initialize();
+
+            // Create record instance
+            $record = new \com\zoho\crm\api\record\Record();
+            
+            // Set the record ID
+            $record->setId($recordId);
+            
+            // Add field values
+            foreach ($data as $field => $value) {
+                $record->addKeyValue($field, $value);
+            }
+
+            // Create request wrapper
+            $request = new \com\zoho\crm\api\record\BodyWrapper();
+            $request->setData([$record]);
+
+            // Update the record
+            $response = $service->records($module)->updateRecords($request);
+
+            if ($response->isExpected()) {
+                $responseWrapper = $response->getObject();
+                
+                if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
+                    $records = $responseWrapper->getData();
+                    
+                    if (!empty($records)) {
+                        $recordResponse = $records[0];
+                        
+                        if (method_exists($recordResponse, 'getCode')) {
+                            $code = $recordResponse->getCode();
+                            
+                            // Handle Choice object for response codes
+                            $codeValue = is_object($code) && method_exists($code, 'getValue') ? $code->getValue() : $code;
+                            
+                            if ($codeValue === 'SUCCESS') {
+                                return [
+                                    'success' => true,
+                                    'id' => $recordId,
+                                    'message' => 'Record updated successfully',
+                                    'data' => $data
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+
+            return [
+                'success' => false,
+                'message' => 'Failed to update record',
+                'errors' => []
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Update failed: ' . $e->getMessage(),
+                'errors' => [$e->getMessage()]
+            ];
+        }
+    }
+
+    /**
+     * Delete a record from Zoho CRM
+     */
+    public static function deleteRecord(string $module, string $recordId): array
+    {
+        try {
+            $service = app(ZohoCrmService::class);
+            $service->initialize();
+
+            // Create parameter map with record ID
+            $paramInstance = new \com\zoho\crm\api\ParameterMap();
+            $paramInstance->add(\com\zoho\crm\api\record\DeleteRecordsParam::ids(), $recordId);
+
+            // Delete the record
+            $response = $service->records($module)->deleteRecords($paramInstance);
+
+            if ($response->isExpected()) {
+                $responseWrapper = $response->getObject();
+                
+                if ($responseWrapper && method_exists($responseWrapper, 'getData')) {
+                    $records = $responseWrapper->getData();
+                    
+                    if (!empty($records)) {
+                        $recordResponse = $records[0];
+                        
+                        if (method_exists($recordResponse, 'getCode') && 
+                            $recordResponse->getCode() === 'SUCCESS') {
+                            return [
+                                'success' => true,
+                                'id' => $recordId,
+                                'message' => 'Record deleted successfully'
+                            ];
+                        }
+                    }
+                }
+            }
+
+            return [
+                'success' => false,
+                'message' => 'Failed to delete record',
+                'errors' => []
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Delete failed: ' . $e->getMessage(),
+                'errors' => [$e->getMessage()]
             ];
         }
     }
