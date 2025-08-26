@@ -197,7 +197,7 @@ class ZohoCrmFakeService
         }
 
         // Apply field selection (always include id)
-        if (isset($params['fields'])) {
+        if (isset($params['fields']) && ! empty($params['fields'])) {
             $records = array_map(function ($record) use ($params) {
                 $fieldsWithId = array_merge($params['fields'], ['id']);
 

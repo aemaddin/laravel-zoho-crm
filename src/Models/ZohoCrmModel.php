@@ -98,6 +98,14 @@ abstract class ZohoCrmModel
     }
 
     /**
+     * Select extended fields (includes commonly missed fields like Website)
+     */
+    public static function selectExtended()
+    {
+        return ZohoCrm::Module(static::getModule())->selectExtended();
+    }
+
+    /**
      * Add a where condition
      */
     public static function where(string $field, string $operator, mixed $value)

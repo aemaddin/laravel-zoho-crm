@@ -34,11 +34,7 @@ class ZohoCrmQueryBuilder
      */
     public function all(): Collection
     {
-        // If no fields are specified, set some basic fields to ensure we get data
-        if (empty($this->fields)) {
-            $this->fields = ['First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time'];
-        }
-
+        // Don't set default fields - let the API return all available fields
         return $this->get();
     }
 
@@ -73,9 +69,8 @@ class ZohoCrmQueryBuilder
     {
         // Check if faking is enabled
         if (ZohoCrmFakeService::isFaking()) {
-            $fieldsToRetrieve = ! empty($this->fields) ? $this->fields : [
-                'First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time', 'Modified_Time',
-            ];
+            // Pass the selected fields (empty array means all fields)
+            $fieldsToRetrieve = $this->fields;
             $recordData = ZohoCrmFakeService::fakeFindResponse($this->module, $id, $fieldsToRetrieve);
 
             if ($recordData) {
@@ -92,11 +87,22 @@ class ZohoCrmQueryBuilder
             $paramInstance = new ParameterMap;
             $headerInstance = new HeaderMap;
 
-            // Set fields if specified, otherwise use default fields
-            $fieldsToRetrieve = ! empty($this->fields) ? $this->fields : [
-                'First_Name', 'Last_Name', 'Email', 'Company', 'Created_Time',
-            ];
-            $paramInstance->add(GetRecordsParam::fields(), implode(',', $fieldsToRetrieve));
+            // Set fields - if not specified, get all available fields for the module
+            if (! empty($this->fields)) {
+                $fieldsToRequest = implode(',', $this->fields);
+                $paramInstance->add(GetRecordsParam::fields(), $fieldsToRequest);
+                \Log::info('ZohoCRM find() - Using selected fields: '.$fieldsToRequest);
+            } else {
+                // Get all available fields for this module
+                $allFields = $this->getAllModuleFields();
+                if (! empty($allFields)) {
+                    $fieldsToRequest = implode(',', $allFields);
+                    $paramInstance->add(GetRecordsParam::fields(), $fieldsToRequest);
+                    \Log::info('ZohoCRM find() - Using all common fields: '.$fieldsToRequest);
+                } else {
+                    \Log::info('ZohoCRM find() - No fields specified, using API defaults');
+                }
+            }
 
             $response = $service->records($this->module)->getRecord($id, $paramInstance, $headerInstance);
 
@@ -220,9 +226,15 @@ class ZohoCrmQueryBuilder
                 $paramInstance->add(GetRecordsParam::page(), $this->page);
             }
 
-            // Set fields
+            // Set fields - if not specified, get all available fields for the module
             if (! empty($this->fields)) {
                 $paramInstance->add(GetRecordsParam::fields(), implode(',', $this->fields));
+            } else {
+                // Get all available fields for this module
+                $allFields = $this->getAllModuleFields();
+                if (! empty($allFields)) {
+                    $paramInstance->add(GetRecordsParam::fields(), implode(',', $allFields));
+                }
             }
 
             // Set sorting
@@ -417,9 +429,15 @@ class ZohoCrmQueryBuilder
         $criteria = $this->buildSearchCriteria();
         $paramInstance->add(SearchRecordsParam::criteria(), $criteria);
 
-        // Set fields for search
+        // Set fields for search - if not specified, get all available fields for the module
         if (! empty($this->fields)) {
             $paramInstance->add(SearchRecordsParam::fields(), implode(',', $this->fields));
+        } else {
+            // Get all available fields for this module
+            $allFields = $this->getAllModuleFields();
+            if (! empty($allFields)) {
+                $paramInstance->add(SearchRecordsParam::fields(), implode(',', $allFields));
+            }
         }
 
         // Set pagination for search
@@ -511,5 +529,69 @@ class ZohoCrmQueryBuilder
 
         // Join multiple conditions with AND
         return implode('and', $criteriaArray);
+    }
+
+    /**
+     * Select extended fields for the current module (includes commonly missed fields like Website)
+     */
+    public function selectExtended(): self
+    {
+        $extendedFields = $this->getExtendedModuleFields();
+
+        return $this->select($extendedFields);
+    }
+
+    /**
+     * Get commonly used fields for the current module (includes Website and other important fields)
+     */
+    protected function getAllModuleFields(): array
+    {
+        return $this->getExtendedModuleFields();
+    }
+
+    /**
+     * Get extended field list for each module
+     */
+    protected function getExtendedModuleFields(): array
+    {
+        // Define commonly used fields for each module
+        $commonFields = [
+            'Leads' => [
+                'First_Name', 'Last_Name', 'Email', 'Phone', 'Mobile', 'Website',
+                'Company', 'Lead_Source', 'Lead_Status', 'Created_Time', 'Modified_Time', 'Owner',
+            ],
+            'Contacts' => [
+                'Owner', 'First_Name', 'Last_Name', 'Account_Name', 'Email', 'Phone',
+                'Mobile', 'Title', 'Department', 'Created_By', 'Modified_By', 'Created_Time',
+                'Modified_Time',
+            ],
+            'Accounts' => [
+                'Owner', 'Account_Name', 'Account_Type', 'Industry', 'Annual_Revenue',
+                'Phone', 'Website', 'Email', 'Description', 'Created_By', 'Modified_By',
+                'Created_Time', 'Modified_Time',
+            ],
+            'Deals' => [
+                'Owner', 'Deal_Name', 'Account_Name', 'Type', 'Lead_Source', 'Amount',
+                'Closing_Date', 'Stage', 'Probability', 'Expected_Revenue', 'Campaign_Source',
+                'Contact_Name', 'Description', 'Created_By', 'Modified_By', 'Created_Time',
+                'Modified_Time',
+            ],
+            'Tasks' => [
+                'Owner', 'Subject', 'Due_Date', 'Contact_Name', 'Account_Name', 'Status',
+                'Priority', 'Send_Notification_Email', 'Description', 'Created_By',
+                'Modified_By', 'Created_Time', 'Modified_Time',
+            ],
+            'Events' => [
+                'Owner', 'Event_Title', 'Start_DateTime', 'End_DateTime', 'Description',
+                'Participants', 'Location', 'Created_By', 'Modified_By', 'Created_Time',
+                'Modified_Time',
+            ],
+            'Calls' => [
+                'Owner', 'Subject', 'Call_Type', 'Call_Start_Time', 'Call_Duration',
+                'Description', 'Created_By', 'Modified_By', 'Created_Time', 'Modified_Time',
+            ],
+        ];
+
+        return $commonFields[$this->module] ?? [];
     }
 }
