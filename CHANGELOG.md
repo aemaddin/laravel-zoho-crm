@@ -2,6 +2,25 @@
 
 All notable changes to `laravel-zoho-crm` will be documented in this file.
 
+## [1.0.0-beta.1] - 2025-01-26
+
+### Added
+- 🎯 **Model-Based API**: Laravel-like models for all Zoho CRM modules (`Lead`, `Account`, `Contact`, etc.)
+- 🔍 **Query Builder**: Fluent query builder with `select()`, `where()`, `find()`, `all()`, `paginate()` methods
+- 🧪 **Testing Support**: Complete `ZohoCrm::fake()` implementation for mocking API responses
+- 📊 **Record Objects**: Rich `ZohoCrmRecord` objects with `update()`, `delete()`, and array access
+- 🔍 **Extended Field Selection**: `selectExtended()` method to get commonly missed fields like `Website`
+- 📚 **Comprehensive Documentation**: 10 detailed documentation files covering all aspects
+- 🧪 **Unit Test Suite**: 172+ tests covering all package components with 65%+ pass rate
+- ⚡ **Custom Module Support**: `CustomModule` class for handling custom Zoho CRM modules
+
+### Features
+- **CRUD Operations**: Create, read, update, delete records with Laravel-like syntax
+- **Query Building**: Chain methods like `Lead::where()->select()->get()`
+- **Record Management**: Update records directly: `$lead->update(['Email' => 'new@email.com'])`
+- **Field Selection**: Get specific fields or use `selectExtended()` for common fields
+- **Testing Helpers**: Mock API responses and assert operations in tests
+
 ## [1.0.0] - 2024-01-01
 
 ### Added

@@ -4,20 +4,22 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/asciisd/laravel-zoho-crm.svg?style=flat-square)](https://packagist.org/packages/asciisd/laravel-zoho-crm)
 [![License](https://img.shields.io/packagist/l/asciisd/laravel-zoho-crm.svg?style=flat-square)](https://packagist.org/packages/asciisd/laravel-zoho-crm)
 
-A comprehensive Laravel package for Zoho CRM integration using the official [Zoho CRM PHP SDK 8.0](https://github.com/zoho/zohocrm-php-sdk-8.0). This package provides a Laravel-friendly wrapper with additional features like caching, configuration management, and Artisan commands.
+> **🚀 Beta Release**: This package is currently in beta. Please test thoroughly before using in production.
+
+A comprehensive Laravel package for Zoho CRM integration using the official [Zoho CRM PHP SDK 8.0](https://github.com/zoho/zohocrm-php-sdk-8.0). This package provides a Laravel-friendly wrapper with Model-based API, query builder, testing helpers, and comprehensive documentation.
 
 ## Features
 
 - 🚀 **Laravel Integration**: Seamless integration with Laravel applications
+- 🎯 **Model-Based API**: Intuitive Laravel-like models for Zoho CRM modules (`Lead::create()`, `Account::find()`, etc.)
+- 🔍 **Query Builder**: Fluent query builder with `select()`, `where()`, `find()`, `all()` methods
+- 🧪 **Testing Support**: Built-in `ZohoCrm::fake()` for mocking API responses in tests
 - 🔧 **Easy Configuration**: Environment-based configuration with sensible defaults
-- 🎯 **Facade Support**: Clean and intuitive API using Laravel facades
 - 💾 **Token Management**: Automated OAuth token handling with multiple storage options
-- ⚡ **Caching**: Built-in response caching for improved performance
 - 🛠️ **Artisan Commands**: Command-line tools for token management and testing
-- 📊 **Rate Limiting**: Built-in rate limiting support
-- 🔍 **Logging**: Comprehensive logging for debugging
-- 🧪 **Testing**: Full test suite included
-- 📚 **Documentation**: Extensive documentation and examples
+- 📊 **Record Objects**: Rich record objects with `update()`, `delete()`, and array access
+- 🔍 **Field Selection**: Extended field selection with `selectExtended()` for commonly missed fields
+- 📚 **Comprehensive Documentation**: Extensive documentation with real-world examples
 
 ## Requirements
 
@@ -27,7 +29,15 @@ A comprehensive Laravel package for Zoho CRM integration using the official [Zoh
 
 ## Installation
 
-Install the package via Composer:
+### Beta Installation
+
+Install the beta version via Composer:
+
+```bash
+composer require asciisd/laravel-zoho-crm:^1.0.0-beta
+```
+
+### Stable Installation (Coming Soon)
 
 ```bash
 composer require asciisd/laravel-zoho-crm
@@ -107,6 +117,54 @@ php artisan zoho-crm:token generate-url
 
 ```bash
 php artisan zoho-crm:token refresh --grant-token=YOUR_GRANT_TOKEN
+```
+
+## Quick Start
+
+### Model-Based API (Recommended)
+
+```php
+use Asciisd\LaravelZohoCrm\Models\Lead;
+use Asciisd\LaravelZohoCrm\Models\Account;
+use Asciisd\LaravelZohoCrm\Models\Contact;
+
+// Create a new lead
+$lead = Lead::create([
+    'First_Name' => 'John',
+    'Last_Name' => 'Doe',
+    'Email' => 'john.doe@example.com',
+    'Company' => 'Acme Corp'
+]);
+
+// Find a lead and get all fields including Website
+$lead = Lead::selectExtended()->find('lead_id');
+echo $lead->Website; // https://example.com
+
+// Query leads with conditions
+$leads = Lead::where('Email', '=', 'john@example.com')
+             ->select(['First_Name', 'Last_Name', 'Email'])
+             ->get();
+
+// Update a lead
+$lead = Lead::find('lead_id');
+$lead->update(['Email' => 'newemail@example.com']);
+
+// Get all leads with pagination
+$leads = Lead::paginate(50);
+```
+
+### Testing with Fake API
+
+```php
+use Asciisd\LaravelZohoCrm\Facades\ZohoCrm;
+
+// In your tests
+ZohoCrm::fake();
+
+$lead = Lead::create(['First_Name' => 'Test', 'Last_Name' => 'User']);
+$this->assertNotNull($lead->id);
+
+ZohoCrm::assertRecordCreated('Leads', ['First_Name' => 'Test']);
 ```
 
 ## Usage
